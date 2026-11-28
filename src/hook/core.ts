@@ -5,7 +5,8 @@
 import { sep } from "node:path";
 import { detectCommand, type Install } from "../core/install-detect.ts";
 import { usable, type Env } from "../core/journals.ts";
-import { AVOID_MARK, isAvoid, openRecallSources, recall, type Alternative, type RecallMatch } from "../core/recall.ts";
+import { readProjectSettings } from "../core/project-settings.ts";
+import { AVOID_MARK, isAvoid, openRecallSources, recall, type Alternative, type RecallMatch, type RecallSource } from "../core/recall.ts";
 import { CAPS, clean, cut, nameConcern, quote } from "../core/text.ts";
 
 export interface HookContext {
@@ -22,6 +23,7 @@ export interface Recalled {
   cwd: string; // the folder the command runs in
   matches: RecallMatch[];
   avoid: RecallMatch[]; // exact matches of avoid notes: these ask, or deny once; none with --inform-only
+  blocked: RecallMatch[]; // the project journal's among them when its block mode is on: these deny, every time (decision 0069)
   stopped: Install[]; // the installs those notes are on (the retry record's key)
   unchecked: string | null; // a line naming the packages that weren't looked up
   home: string;
@@ -35,7 +37,7 @@ export interface Limits {
   pack: number;
   cap: number;
 }
-const CLAUDE_CODE: Limits = { pack: 8_000, cap: 10_000 };
+export const CLAUDE_CODE: Limits = { pack: 8_000, cap: 10_000 };
 // The hook's own caps (decision 0032, rule 2), so one match's text stays under about 3,300
 // characters.
 const HOOK_CAPS = { verdict: 500, avoidWhen: 500, alternativeVerdict: 150, path: 300 };
@@ -59,7 +61,7 @@ export function recallFor(command: string, folder: string | null, ctx: HookConte
   const { installs, unreadable } = detectCommand(command);
   // An encoded PowerShell command that can't be decoded may install anything: say so.
   const hidden = unreadable ? "RepoMagpie: this command runs an encoded PowerShell command that couldn't be read, so its installs weren't checked." : null;
-  if (!installs.length) return hidden ? { cwd: ctx.cwd, matches: [], avoid: [], stopped: [], unchecked: hidden, home: ctx.home } : null; // the common case: no journal is opened
+  if (!installs.length) return hidden ? { cwd: ctx.cwd, matches: [], avoid: [], blocked: [], stopped: [], unchecked: hidden, home: ctx.home } : null; // the common case: no journal is opened
 
   const cwd = folder && usable(folder, ctx.cwd) ? folder : ctx.cwd;
   const { sources } = openRecallSources({ home: ctx.home, env: ctx.env, cwd, homeFlag: ctx.homeFlag, projectFlag: ctx.projectFlag });
@@ -82,7 +84,16 @@ export function recallFor(command: string, folder: string | null, ctx: HookConte
   const unchecked = [many, hidden, unread].filter(Boolean).join("\n") || null;
   if (!matches.length && !unchecked) return null;
   const avoid = ctx.informOnly ? [] : matches.filter((m) => m.confidence === "exact" && isAvoid(m));
-  return { cwd, matches, avoid, stopped, unchecked, home: ctx.home };
+  return { cwd, matches, avoid, blocked: blockedBy(avoid, sources), stopped, unchecked, home: ctx.home };
+}
+
+// The project journal's avoid notes, when its block mode is on (decision 0069). The settings file is
+// read only here, after a project avoid note matched, so no other command pays for it. A personal
+// avoid note never blocks.
+function blockedBy(avoid: RecallMatch[], sources: RecallSource[]): RecallMatch[] {
+  const team = avoid.filter((m) => m.journal === "project");
+  const project = sources.find((s) => s.scope === "project");
+  return team.length && project && readProjectSettings(project.path).block_mode ? team : [];
 }
 
 // The check for a folder from the agent's input, shared with doctor and the MCP server.

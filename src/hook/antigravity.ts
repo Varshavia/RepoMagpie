@@ -1,13 +1,16 @@
 // Antigravity CLI PreToolUse adapter (decision 0036; agents.md, "Antigravity CLI"). Antigravity
 // asks: `force_ask` "Always prompts you for approval, ignoring cached permissions", and the
 // pre-check (1.3.5) showed the reason in its "Run this command?" prompt, also after "always allow
-// in this conversation". So an exact avoid note answers force_ask with the note as the reason. Any
+// in this conversation". So an exact avoid note answers force_ask with the note as the reason; under
+// a project's block mode, a project avoid note answers deny, "Hard blocks execution immediately"
+// (decision 0069). Any
 // other match prints nothing: an `allow` with a reason reached neither the agent nor the user, and
 // no output left Antigravity's own prompt as it was. It never approves: no `allow`, no
 // `auto_approve`. run_command only. Returns null when there is nothing to say; the caller prints
 // the result and always exits 0.
 import { isRecord } from "../core/note-cache.ts";
-import { askReason, parseInput, recallFor, type HookContext } from "./core.ts";
+import { blockReason } from "./block.ts";
+import { askReason, CLAUDE_CODE, parseInput, recallFor, type HookContext } from "./core.ts";
 
 export function antigravityOutput(input: string, ctx: HookContext): string | null {
   const call = parseInput(input);
@@ -16,6 +19,7 @@ export function antigravityOutput(input: string, ctx: HookContext): string | nul
   if (typeof command !== "string") return null;
   const r = recallFor(command, folder(cwd, call.workspacePaths), ctx);
   // Antigravity documents no limit on reason: Claude Code's are kept.
+  if (r?.blocked.length) return JSON.stringify({ decision: "deny", reason: blockReason(r, CLAUDE_CODE) });
   return r?.avoid.length ? JSON.stringify({ decision: "force_ask", reason: askReason(r) }) : null;
 }
 
