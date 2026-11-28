@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { renderNote, type NewNote } from "../core/write.ts";
 import { magpie, sandbox } from "./fixtures/sandbox.ts";
 
@@ -100,6 +101,35 @@ test("no manifests: exit 2 with what to do, as text and as JSON", async () => {
   const json = await magpie(box, ["init", "--json"]);
   assert.equal(json.code, 2);
   assert.match(JSON.parse(json.out).error, /^No package\.json/);
+});
+
+// --block-mode (decision 0069): the project journal's settings.json, and nothing else.
+test("--block-mode on, then off: settings.json in the project journal, other fields kept; no listing, no question", async () => {
+  const box = sandbox({ ...FILES, "project/.magpie/settings.json": '{ "later": 1 }' });
+  const file = `${box.project}/.magpie/settings.json`;
+  const on = await magpie(box, ["init", "--block-mode", "on"], { interactive: true, ask: () => Promise.reject(new Error("never asks")) });
+  assert.equal(on.code, 0, on.err);
+  assert.equal(on.out, "Block mode is on for this project: the hook stops an agent's install of a package the project journal says to avoid, instead of asking.\nCommit .magpie/settings.json so it applies to your team.\n");
+  assert.equal(readFileSync(file, "utf8"), '{\n  "later": 1,\n  "block_mode": true\n}\n');
+  const off = await magpie(box, ["init", "--block-mode", "off", "--json"]);
+  assert.equal(off.code, 0, off.err);
+  assert.deepEqual(JSON.parse(off.out), { project_journal: join(box.project, ".magpie"), file: join(box.project, ".magpie", "settings.json"), block_mode: false });
+  assert.equal(readFileSync(file, "utf8"), '{\n  "later": 1,\n  "block_mode": false\n}\n');
+});
+
+test("--block-mode: exit 2 without a project journal, 1 for a settings file it can't read, which it leaves as it is", async () => {
+  const none = sandbox({ "project/package.json": "{}" });
+  const r = await magpie(none, ["init", "--block-mode", "on"]);
+  assert.equal(r.code, 2);
+  assert.match(r.err, /^repomagpie init: No project journal here yet\. Turn on shared notes first/);
+  assert.equal(existsSync(`${none.project}/.magpie`), false, "never created");
+
+  const broken = sandbox({ ...FILES, "project/.magpie/settings.json": "{ not json" });
+  const r2 = await magpie(broken, ["init", "--block-mode", "on"]);
+  assert.equal(r2.code, 1);
+  assert.match(r2.err, /Won't change .*settings\.json: .* isn't valid JSON .*Fix or delete it first\./);
+  assert.equal(readFileSync(`${broken.project}/.magpie/settings.json`, "utf8"), "{ not json");
+  assert.equal((await magpie(broken, ["init", "--block-mode", "maybe"])).code, 2, "on or off only");
 });
 
 test("names from a stranger's manifest are cleaned before they are shown", async () => {

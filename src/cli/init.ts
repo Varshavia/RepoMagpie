@@ -1,7 +1,9 @@
 // repomagpie init (spec §2; --auto is an alias): the human output of core's runInitAuto, then, in a
 // terminal, a Verdict asked for each dependency without a note, one by one, saved through runNote. It
 // never writes a Verdict of its own: an empty answer skips, q stops. With --json or no terminal it only lists.
+// --block-mode on|off sets the project's block mode instead, and nothing else.
 import { runInitAuto, type InitAutoJson, type NotedDependency } from "../core/init-auto.ts";
+import type { Place } from "../core/journals.ts";
 import { exitCode } from "../core/outcome.ts";
 import { runNote, type Journal } from "../core/save.ts";
 import { contextOf, plainIo, type GlobalOptions } from "./context.ts";
@@ -10,11 +12,13 @@ import type { Io } from "./program.ts";
 export interface InitOptions extends GlobalOptions {
   auto?: boolean; // accepted, changes nothing: plain init does what init --auto did
   to: Journal["scope"];
+  blockMode?: "on" | "off";
 }
 
 export async function initCommand(options: InitOptions, terminal: Io): Promise<number> {
   const io = plainIo(terminal);
   const place = contextOf(io, options);
+  if (options.blockMode) return blockModeCommand(options.blockMode === "on", options, io, place);
   const run = runInitAuto(place);
   if (options.json) {
     io.out(`${JSON.stringify(run.document)}\n`);
@@ -52,6 +56,26 @@ export async function initCommand(options: InitOptions, terminal: Io): Promise<n
   }
   io.err(saved ? `Saved ${plural(saved, "note")}.\n` : "Nothing was written.\n");
   return failed ? 1 : 0;
+}
+
+// --block-mode on|off (decision 0069): the setting in the project journal's settings.json, then
+// one line on what it does and that it needs a commit to reach the team.
+async function blockModeCommand(on: boolean, options: InitOptions, io: Io, place: Place): Promise<number> {
+  const { setBlockMode } = await import("../core/block-mode.ts");
+  const run = setBlockMode(place, on);
+  if (options.json) {
+    io.out(`${JSON.stringify(run.document)}\n`);
+    return exitCode(run.outcome);
+  }
+  if (run.document.error) {
+    io.err(`repomagpie init: ${run.document.error}\n`);
+    return exitCode(run.outcome);
+  }
+  io.out(on
+    ? "Block mode is on for this project: the hook stops an agent's install of a package the project journal says to avoid, instead of asking.\n"
+    : "Block mode is off for this project: the hook asks before an agent installs a package the project journal says to avoid.\n");
+  io.out("Commit .magpie/settings.json so it applies to your team.\n");
+  return 0;
 }
 
 // The three groups, for people: avoid notes first, then notes with the Verdict's first words, then

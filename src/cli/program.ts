@@ -3,6 +3,7 @@ import type { Fetch } from "../core/github.ts";
 import type { GhLogin } from "../core/github-auth.ts";
 import type { AdoptOptions } from "./adopt.ts";
 import type { CatalogOptions } from "./catalog.ts";
+import type { CheckOptions } from "./check.ts";
 import type { GlobalOptions } from "./context.ts";
 import type { DeleteOptions } from "./delete.ts";
 import type { DiscoverOptions } from "./discover.ts";
@@ -50,7 +51,7 @@ export interface Io {
   gh?: GhLogin; // `gh auth token` for the GitHub token (decision 0053); default: gh on env's PATH
 }
 
-const JOURNAL_COMMANDS = new Set(["note", "import", "tags", "domains", "search", "catalog", "recall", "suggest", "init", "adopt", "delete", "discover"]);
+const JOURNAL_COMMANDS = new Set(["note", "import", "tags", "domains", "search", "catalog", "recall", "suggest", "init", "check", "adopt", "delete", "discover"]);
 
 // Runs repomagpie with the given arguments and returns the exit code (spec section 1).
 export async function run(argv: string[], io: Io): Promise<number> {
@@ -205,8 +206,25 @@ export async function run(argv: string[], io: Io): Promise<number> {
     .addHelpText("after", "\nGroups the project's dependencies by what your notes say (an avoid note, a note, no note); in a terminal, asks for a Verdict on each one without a note.")
     .option("--auto", "the same as init alone (kept for scripts and agents that pass it)")
     .addOption(new Option("--to <journal>", "the journal new notes go to").choices(["personal", "project"]).default("personal"))
+    .addOption(new Option("--block-mode <state>", "turn the project's block mode on or off, and do nothing else: the hook then stops, instead of asking, before an install of a package the project journal says to avoid").choices(["on", "off"]))
     .action(async (_options: unknown, command: Command) => {
       code = await (await import("./init.ts")).initCommand(command.optsWithGlobals<InitOptions>(), io);
+    });
+
+  program
+    .command("check")
+    .description("fail when the manifests add a package the project journal says to avoid (for CI)")
+    .option("--base <ref>", "check only the packages added since this git ref (each manifest read there with git show)")
+    .addHelpText("after", [
+      "",
+      "Reads only the project journal (.magpie/). Your personal journal is never read, even with --home or MAGPIE_HOME: a personal note isn't a team rule, and CI has none.",
+      "Without --base, every dependency in the manifests is checked. Under GitHub Actions it also prints an ::error line for each package.",
+      "No network, no agent, no writes.",
+      "",
+      "Exit codes: 0 nothing the project journal says to avoid was added; 1 at least one package was; 2 a usage or read error (no project journal, a bad --base, a manifest that can't be read).",
+    ].join("\n"))
+    .action(async (_options: unknown, command: Command) => {
+      code = await (await import("./check.ts")).checkCommand(command.optsWithGlobals<CheckOptions>(), io);
     });
 
   program
