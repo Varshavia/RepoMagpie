@@ -359,9 +359,42 @@ test("POST /api/note/preview returns the Note preview document and writes nothin
   assert.equal((await http.write("POST", "/api/note/preview", { target: "not a name" })).status, 400);
 });
 
-test("GET /api/project returns core's project info", async (t) => {
+test("GET /api/project returns core's project info, then block mode", async (t) => {
   const { http, context } = await start(t);
-  assert.deepEqual(parsed(await http.get("/api/project")), { status: 200, document: await projectInfo(context) });
+  assert.deepEqual(parsed(await http.get("/api/project")), { status: 200, document: { ...(await projectInfo(context)), block_mode: false, settings_error: null } });
+});
+
+// Block mode (decision 0069): the Project view's switch, as repomagpie init --block-mode sets it.
+test("POST /api/project/block-mode: the same document and status as init --block-mode; GET /api/project follows", async (t) => {
+  const { http, box } = await start(t);
+  const file = join(box.project, ".magpie", "settings.json");
+  const on = parsed(await http.write("POST", "/api/project/block-mode", { on: true }));
+  assert.deepEqual(on, { status: 200, document: (await cli(box, ["init", "--block-mode", "on"], fakeFetch({}))).document });
+  assert.deepEqual(on.document, { project_journal: join(box.project, ".magpie"), file, block_mode: true });
+  assert.equal(JSON.parse(readFileSync(file, "utf8")).block_mode, true);
+  assert.equal((JSON.parse((await http.get("/api/project")).body) as { block_mode: boolean }).block_mode, true);
+  assert.equal(parsed(await http.write("POST", "/api/project/block-mode", { on: false })).status, 200);
+  assert.equal(JSON.parse(readFileSync(file, "utf8")).block_mode, false);
+  // Only true or false; a settings file it can't read is left as it is, and GET says why.
+  assert.equal((await http.write("POST", "/api/project/block-mode", { on: "yes" })).status, 400);
+  writeFileSync(file, "{");
+  const broken = parsed(await http.write("POST", "/api/project/block-mode", { on: true }));
+  assert.equal(broken.status, 422);
+  assert.match((broken.document as { error: string }).error, /^Won't change .*settings\.json: /);
+  assert.equal(readFileSync(file, "utf8"), "{");
+  const project = JSON.parse((await http.get("/api/project")).body) as { block_mode: boolean; settings_error: string };
+  assert.equal(project.block_mode, false);
+  assert.match(project.settings_error, /isn't valid JSON/);
+});
+
+test("POST /api/project/block-mode without a project journal: 400, nothing created; GET says null", async (t) => {
+  const { http, box } = await start(t);
+  removeFolder(join(box.project, ".magpie"));
+  const r = parsed(await http.write("POST", "/api/project/block-mode", { on: true }));
+  assert.equal(r.status, 400);
+  assert.match((r.document as { error: string }).error, /^No project journal here yet\./);
+  assert.equal(existsSync(join(box.project, ".magpie")), false);
+  assert.equal((JSON.parse((await http.get("/api/project")).body) as { block_mode: null }).block_mode, null);
 });
 
 test("GET /api/settings, /api/tags, /api/notes and /api/note return core's shared documents", async (t) => {

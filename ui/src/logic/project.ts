@@ -16,3 +16,15 @@ export function pullFirstLine(info: ProjectInfoJson | null): string | null {
 
 // After the name: the host, or that there is no remote.
 export const hostLabel = (repository: Repository) => repository.host ?? "no remote";
+
+// Under the block mode switch (decision 0069): what it does now, or why it is off when the settings
+// file can't be read.
+export function blockModeHelp(on: boolean, settingsError: string | null): string {
+  if (settingsError) return "Off: .magpie/settings.json can't be read. Fix it, or delete it and turn block mode on here.";
+  return on
+    ? "On: when an agent installs a package this journal says to avoid, RepoMagpie stops it instead of asking. Where an agent has no hook, nothing stops it; repomagpie check catches it in CI."
+    : "Off: RepoMagpie asks before an agent installs a package this journal says to avoid. Turn it on to stop the install instead.";
+}
+
+// After a change, until the next one.
+export const blockModeSaved = (on: boolean) => `Block mode is ${on ? "on" : "off"}. Commit .magpie/settings.json so it applies to your team.`;

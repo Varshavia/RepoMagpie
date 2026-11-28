@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hostLabel, pullFirstLine, turnOnLabel } from "./project.ts";
+import { blockModeHelp, blockModeSaved, hostLabel, pullFirstLine, turnOnLabel } from "./project.ts";
 
 // The Project view's button and identity line (docs/ui.md §7).
 
@@ -17,6 +17,15 @@ test("pullFirstLine: only when the branch tracks a remote branch; never before g
   assert.equal(pullFirstLine({ repository, sharing: null, upstream: false }), null, "a remote without an upstream branch");
   assert.equal(pullFirstLine({ repository: null, sharing: null, upstream: false }), null);
   assert.equal(pullFirstLine(null), null);
+});
+
+// The block mode switch (decision 0069).
+test("blockModeHelp: what on and off do; a settings file that can't be read says why it is off", () => {
+  assert.match(blockModeHelp(true, null), /^On: when an agent installs a package this journal says to avoid, RepoMagpie stops it instead of asking\./);
+  assert.match(blockModeHelp(false, null), /^Off: RepoMagpie asks before/);
+  assert.equal(blockModeHelp(false, "settings.json isn't valid JSON"), "Off: .magpie/settings.json can't be read. Fix it, or delete it and turn block mode on here.");
+  assert.equal(blockModeSaved(true), "Block mode is on. Commit .magpie/settings.json so it applies to your team.");
+  assert.equal(blockModeSaved(false), "Block mode is off. Commit .magpie/settings.json so it applies to your team.");
 });
 
 test("hostLabel: the host, or no remote", () => {

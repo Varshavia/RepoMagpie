@@ -28,6 +28,7 @@ import { KINDS } from "../core/note.ts";
 import type { Outcome } from "../core/outcome.ts";
 import { runRecall } from "../core/recall.ts";
 import { projectInfo } from "../core/repository.ts";
+import { blockModeState, setBlockMode, type ProjectJson } from "../core/block-mode.ts";
 import { importFailure, runImport, runNote, type Context } from "../core/save.ts";
 import { runSearch, searchForAgent } from "../core/search.ts";
 import { DEFAULT_LIMIT, emptyStars, MAX_PAGES, runStars, type StarList, type StarSelection } from "../core/stars.ts";
@@ -78,9 +79,16 @@ export function endpoints(context: Context, open: (path: string) => Promise<void
       POST: () => reply(startProjectJournal(context)),
     },
 
-    // The Project view's repository and sharing line: local git, asked only when that view opens.
+    // The Project view's repository and sharing line: local git, asked only when that view opens;
+    // then block mode, from the project journal's settings.json (decision 0069).
     "/api/project": {
-      GET: async () => ({ status: 200, document: await projectInfo(context) }),
+      GET: async () => ({ status: 200, document: { ...(await projectInfo(context)), ...blockModeState(context) } satisfies ProjectJson }),
+    },
+
+    // The Project view's block mode switch: block_mode in settings.json, like init --block-mode.
+    "/api/project/block-mode": {
+      POST: ({ body }) =>
+        typeof body.on === "boolean" ? reply(setBlockMode(context, body.on)) : bad({ project_journal: null, file: null, block_mode: false }, "on must be true or false."),
     },
 
     "/api/tags": {
