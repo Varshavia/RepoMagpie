@@ -7,7 +7,7 @@ A team keeps its dependency rules in the repository, next to the code. This page
 The project journal is a `.magpie/` folder at the root of a git repository. It holds one Markdown note per package, like your personal journal, and it is committed with the code.
 
 - A teammate gets it with `git pull`. From then on, their agent's `recall`, the install hook, `search` and `suggest` read it, next to their own journal.
-- Only notes, `.magpie/.gitignore` and `tags.md` are committed. The caches and the trash stay out (the `.gitignore` lists them).
+- Only notes, `.magpie/.gitignore`, `tags.md` and, once block mode has been switched, `settings.json` are committed. The caches and the trash stay out (the `.gitignore` lists them).
 - Anyone who can read the repository can read its notes. Don't put secrets in them.
 
 Outside a git repository there is no project journal ([decision 0051](decisions/0051-no-project-journal-outside-git.md)).
@@ -56,9 +56,75 @@ To make leads the only approvers of rule changes, add a line to `.github/CODEOWN
 The project note wins: it is the team's decision for this repository. Personal notes stay as context.
 
 - `recall` and the install hook list the project note first, then the personal one.
-- The agent follows the project note and mentions the personal one. When the project note says to avoid a package, the hook asks before the install, whatever the personal note says.
+- The agent follows the project note and mentions the personal one. When the project note says to avoid a package, the hook asks before the install, whatever the personal note says. With [block mode](#block-mode) on, it stops the install instead.
 - Changing a project note changes it for everyone on the repository, so the agent does it only when you ask.
+
+## A CI check for avoided packages
+
+`repomagpie check` fails when a pull request's manifests add a package the project journal says to avoid. It needs no agent and nobody's RepoMagpie setup, so it also catches a package a teammate added by hand ([decision 0069](decisions/0069-the-teams-avoid-rule-enforced.md)).
+
+```sh
+repomagpie check --base origin/main
+```
+
+```
+moment in package.json: the project journal says to avoid it. Verdict: "avoid: unmaintained and big; use date-fns"
+1 package the project journal says to avoid, of 3 added since origin/main.
+```
+
+- **What it reads:** the manifests `repomagpie init` reads (`package.json`, `pyproject.toml`, `Cargo.toml`, in the closest folder that has any) and the project journal. It never reads your personal journal, even with `--home`: a personal note isn't a team rule.
+- **`--base <ref>`:** only the packages that are new since that commit count; each manifest is read there with `git show`, without a checkout. Without `--base`, every dependency counts, which is useful once, on an existing repository.
+- **What counts as avoid:** what makes the hook ask: the note's Verdict starts with "avoid", or its Avoid when section has text.
+- **Exit codes:** 0 when nothing avoided was added, 1 when something was, 2 for a usage or read error (no project journal, a ref git doesn't know, a manifest that can't be read). `--json` prints the findings as one document.
+- No network, no agent, no writes.
+
+### The GitHub Actions workflow
+
+Save it as `.github/workflows/repomagpie.yml`:
+
+```yaml
+name: RepoMagpie
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the base branch's commits, for --base
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npx -y repomagpie@0.5 check --base origin/${{ github.base_ref }}
+```
+
+- Under GitHub Actions, each finding is also an error annotation on the manifest, so it shows on the pull request's changed files.
+- **Why `@0.5`, not `@latest`:** the check that runs on a pull request shouldn't change because a release came out that day. `0.5` takes the fix releases of 0.5 and waits for you to move the line to a new minor version. Before 1.0, a minor version may change the check's output.
+- `fetch-depth: 0` fetches the history `--base` needs; with the default depth of 1, `origin/main` isn't there and the check exits 2.
+- To pin the actions by commit, as some organisations require, replace each `@v7` with its commit SHA.
+
+## Block mode
+
+By default, when an agent is about to install a package the project journal says to avoid, the hook asks you first. With block mode on, it stops the install instead, in every agent RepoMagpie has a hook for, every time ([decision 0069](decisions/0069-the-teams-avoid-rule-enforced.md), [agents](agents.md#hooks-what-an-adapter-could-do)).
+
+- **Turn it on:** in the app's Project view, set **Block mode** to **On**, under the sharing line. Or run `repomagpie init --block-mode on`. Both write `.magpie/settings.json`:
+
+  ```json
+  {
+    "block_mode": true
+  }
+  ```
+
+  Commit it, so the whole team gets it with their next `git pull`. `--block-mode off`, or **Off**, turns it off.
+- **What stops:** only the project journal's avoid notes. Your personal avoid notes still ask. A personal note that says to use the package doesn't lift the team's block.
+- **What the agent is told:** the package, the team's Verdict, and that it must not install it again in any form. The agent tells you, and you decide.
+- **Going ahead on purpose:** run the install yourself in a terminal, or change the note in a pull request. Nothing lets an agent past it.
+- **Unattended runs** with `--inform-only` aren't blocked: that flag never asks or denies. The CI check catches what they add. On a machine whose hook runs with it, `repomagpie doctor` says so on the project line: `block mode on; this machine's hook only informs, so it won't stop`.
+- **A missing or broken `settings.json`** means block mode is off. `repomagpie doctor` says whether block mode is on, and says when the file can't be read.
 
 ## What's coming
 
-After launch, team features build on git, not on a server: a CI check that fails a pull request adding an avoided package, a block mode per project, a sync button in the app, a draft note for each new dependency, a chat notice when `.magpie/` changes, and an organisation journal. The list and its order are in the [roadmap](roadmap.md#teams-after-launch).
+After launch, team features build on git, not on a server: a sync button in the app, a draft note for each new dependency, a chat notice when `.magpie/` changes, and an organisation journal. The list and its order are in the [roadmap](roadmap.md#teams-after-launch).

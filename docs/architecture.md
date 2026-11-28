@@ -57,6 +57,10 @@ src/
                manifests: what a project's manifests and README say (dependencies, keywords, descriptions)
                suggest: suggest's keywords, scoring and the project's dependencies left out
                init-auto: init's groups of the project's dependencies (avoid, noted, no note)
+               check: repomagpie check (decision 0069): the dependencies a project's manifests add
+               since a git ref, against the project journal's avoid notes only
+               project-settings: the project journal's settings.json (block mode), read and written;
+               block-mode: init --block-mode and the Project view's switch
                adopt: copying a personal note into the project journal; the install command
                delete: moving a note to <journal>/.trash/ and back (Undo), the version check, the notes
                that link to it, .trash/ in a project's .gitignore (decision 0037)
@@ -104,7 +108,8 @@ src/
                Stop reminder, transcript → installs and removals without a note → one reminder a
                session (decision 0042);
                deny.ts and retry.ts: the deny
-               texts and the retry record, for agents that can't ask; agents.ts: the agents with an
+               texts and the retry record, for agents that can't ask; block.ts: the deny texts under a
+               project's block mode, for every adapter (decision 0069); agents.ts: the agents with an
                adapter. Each adapter is its own chunk, loaded only by its subcommand (check:build)
   mcp/         server.ts: repomagpie mcp's tools over core (decision 0034): JSON Schemas, the project folder's
                rules, the server instructions; cli/mcp.ts serves it on stdio. The SDK is bundled into its
