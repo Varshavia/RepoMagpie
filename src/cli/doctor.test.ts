@@ -119,7 +119,7 @@ test("journals: outside a git repository, a parent folder's .magpie is no projec
   assert.ok(!/^ {2}- .*--project/m.test(r.out), "information, not a to-do");
   const json = JSON.parse((await magpie(b, ["doctor", "--json"], outside)).out);
   assert.deepEqual(json.journals.map((j: { scope: string }) => j.scope), ["personal"]);
-  assert.match((await magpie(b, ["doctor", "--project", join(b.root, "shared")], outside)).out, /^ {2}project {2}.*\.magpie {2}0 notes$/m);
+  assert.match((await magpie(b, ["doctor", "--project", join(b.root, "shared")], outside)).out, /^ {2}project {2}.*\.magpie {2}0 notes; block mode off$/m);
 });
 
 test("journals: in a git repository without .magpie, one line says how a project journal starts; elsewhere only none here; never a to-do", async () => {
@@ -137,7 +137,22 @@ test("journals: in a git repository without .magpie, one line says how a project
 
   // With a project journal, its own row instead.
   mkdirSync(join(b.project, ".magpie", "notes"), { recursive: true });
-  assert.match((await magpie(b, ["doctor"], { env: b.env })).out, /^ {2}project {2}.*\.magpie {2}0 notes$/m);
+  assert.match((await magpie(b, ["doctor"], { env: b.env })).out, /^ {2}project {2}.*\.magpie {2}0 notes; block mode off$/m);
+  // Block mode (decision 0069): on, and a settings file that can't be read.
+  writeFileSync(join(b.project, ".magpie", "settings.json"), '{ "block_mode": true }');
+  assert.match((await magpie(b, ["doctor"], { env: b.env })).out, /^ {2}project {2}.*\.magpie {2}0 notes; block mode on$/m);
+  // This machine's hook runs with --inform-only, which never denies: block mode won't stop here.
+  const hooks = (command: string) => JSON.stringify({ hooks: { PreToolUse: [{ matcher: "Bash|PowerShell|Monitor", hooks: [{ type: "command", command }] }] } });
+  mkdirSync(join(b.home, ".claude"), { recursive: true });
+  writeFileSync(join(b.home, ".claude", "settings.json"), hooks("repomagpie hook claude-code --inform-only"));
+  assert.match((await magpie(b, ["doctor"], { env: b.env })).out, /^ {2}project {2}.*\.magpie {2}0 notes; block mode on; this machine's hook only informs, so it won't stop$/m);
+  mkdirSync(join(b.home, ".cursor"), { recursive: true });
+  writeFileSync(join(b.home, ".cursor", "hooks.json"), JSON.stringify({ version: 1, hooks: { beforeShellExecution: [{ command: "repomagpie hook cursor", timeout: 10 }] } }));
+  assert.match((await magpie(b, ["doctor"], { env: b.env })).out, /^ {2}project {2}.*\.magpie {2}0 notes; block mode on; this machine's Claude Code hook only informs, so it won't stop there$/m, "Cursor's hook still stops");
+  writeFileSync(join(b.project, ".magpie", "settings.json"), "{");
+  const broken = (await magpie(b, ["doctor"], { env: b.env })).out;
+  assert.match(broken, /^ {2}project {2}.*\.magpie {2}0 notes; block mode off \(its settings can't be read\)$/m);
+  assert.match(broken, /^ {2}- The project journal's settings can't be read, so block mode is off: /m);
 });
 
 test("everything wired: no To do section", async () => {

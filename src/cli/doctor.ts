@@ -97,7 +97,8 @@ export function render(r: DoctorJson, home: string): string {
 
   lines.push("", "Journals");
   for (const j of r.journals) {
-    const state = j.exists ? `${j.notes} ${j.notes === 1 ? "note" : "notes"}${j.skipped.length ? `, ${j.skipped.length} skipped` : ""}${j.unreadable.length ? `, ${j.unreadable.length} unreadable` : ""}` : "doesn't exist yet";
+    const block = j.block_mode === undefined ? "" : `; block mode ${j.block_mode ? `on${informOnlyNote(r, j.inform_only_hooks ?? [])}` : j.settings_error ? "off (its settings can't be read)" : "off"}`;
+    const state = j.exists ? `${j.notes} ${j.notes === 1 ? "note" : "notes"}${j.skipped.length ? `, ${j.skipped.length} skipped` : ""}${j.unreadable.length ? `, ${j.unreadable.length} unreadable` : ""}${block}` : "doesn't exist yet";
     lines.push(`  ${j.scope.padEnd(8)}  ${tilde(j.path)}  ${state}`);
     for (const s of j.skipped) lines.push(`            skipped: ${s}`);
     for (const u of j.unreadable) lines.push(`            unreadable: ${u}`);
@@ -114,6 +115,17 @@ export function render(r: DoctorJson, home: string): string {
   if (r.problems.length) lines.push("To do", ...r.problems.map((p) => `  - ${p}`));
   else lines.push("Everything is wired.");
   return `${lines.map((line) => clean(line)).join("\n")}\n`;
+}
+
+// Block mode on, but this machine's hook runs with --inform-only (decision 0069): it won't stop.
+// When only some of the agents with a hook here inform only, name them.
+function informOnlyNote(r: DoctorJson, ids: string[]): string {
+  if (!ids.length) return "";
+  const hooked = [...(r.hook.some((f) => f.entries.length) || r.claude_plugin.active ? ["claude-code"] : []), ...r.agent_hooks.filter((h) => h.entries.length).map((h) => h.id)];
+  if (hooked.every((id) => ids.includes(id))) return "; this machine's hook only informs, so it won't stop";
+  const names = ids.map((id) => r.agent_hooks.find((h) => h.id === id)?.name ?? "Claude Code");
+  const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  return `; this machine's ${list} hook only informs, so it won't stop there`;
 }
 
 function agentHookLine(e: AgentHookEntry): string {

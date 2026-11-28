@@ -21,6 +21,7 @@ import { githubAuth, type GitHubAuth } from "./github-auth.ts";
 import type { GitHubSource } from "./github-connection.ts";
 import { readNote } from "./note.ts";
 import { noteSignature } from "./note-cache.ts";
+import { readProjectSettings } from "./project-settings.ts";
 
 export interface DoctorRequest extends Place {
   github?: () => GitHubAuth; // the GitHub token's lookup (decision 0053); without it, the environment alone
@@ -97,6 +98,11 @@ export interface JournalReport {
   skipped: string[]; // links and files over 256 KB (decision 0032), and why
   unreadable: string[]; // notes whose frontmatter can't be read
   unknown_domains: { file: string; values: string[] }[]; // values of domains or domains_suggested outside the vocabulary (decision 0040), kept in the files
+  block_mode?: boolean; // the project journal only: its settings.json turns block mode on (decision 0069)
+  settings_error?: string | null; // the project journal only: why settings.json can't be read (block mode is then off)
+  // The project journal only: the agents whose hook on this machine runs with --inform-only, so
+  // block mode stops nothing in them (decision 0069). [] when none.
+  inform_only_hooks?: string[];
 }
 
 export interface DoctorJson {
@@ -174,6 +180,7 @@ export function runDoctor(request: DoctorRequest): DoctorJson {
   const hookFiles = [claudeSettings(where), ...projectSettings(request).filter((file) => !samePath(file, claudeSettings(where)))].filter((file) => existsSync(file));
   const plainHook = new Map<string, boolean>(); // false: setup gives a snippet instead of editing it
   const sharedMatcher = new Map<string, boolean>(); // our entry shares a group, whose matcher lacks Monitor, with another hook
+  const claudeFlags: boolean[] = []; // for each entry running the hook: whether with --inform-only (block mode, decision 0069)
   const hook = hookFiles.map((file) => {
     const read = readConfig(file);
     if ("error" in read) return { file, entries: [], error: redactText(read.error) };
@@ -183,6 +190,7 @@ export function runDoctor(request: DoctorRequest): DoctorJson {
     const found = findHooks(parsed.value);
     const groups = (parsed.value as { hooks?: Record<string, { matcher?: unknown }[]> } | null)?.hooks?.[PRE_TOOL_USE.event];
     if (typeof found !== "string") sharedMatcher.set(file, found.some((f) => f.form !== "other" && !f.alone && lacksMonitor(groups?.[f.group]?.matcher)));
+    if (typeof found !== "string") claudeFlags.push(...found.map((f) => f.flags.includes(INFORM_ONLY)));
     return { file, entries: hookEntries(parsed.value, where) };
   });
   const userSettings = claudeSettings(where);
@@ -383,7 +391,15 @@ export function runDoctor(request: DoctorRequest): DoctorJson {
   const personal = resolvePersonalJournal({ home: request.home, env: request.env, cwd: request.cwd, flag: request.homeFlag });
   const project = findProjectJournal({ cwd: request.cwd, home: request.home, personalJournal: personal.path, flag: request.projectFlag });
   const journals = [journalReport("personal", personal.path)];
-  if (project && !samePath(project, personal.path) && !samePath(project, homeJournal(request.home))) journals.push(journalReport("project", project));
+  if (project && !samePath(project, personal.path) && !samePath(project, homeJournal(request.home))) {
+    const settings = readProjectSettings(project);
+    // An agent stops nothing only when every hook of ours it runs informs only: one without the flag,
+    // or the plugin's, still denies.
+    const claudeInformOnly = claudeFlags.length > 0 && claudeFlags.every(Boolean) && !pluginActive;
+    const informOnly = [...(claudeInformOnly ? ["claude-code"] : []), ...agentHooks.filter((h) => h.entries.length > 0 && h.entries.every((e) => e.flags.includes(INFORM_ONLY))).map((h) => h.id)];
+    journals.push({ ...journalReport("project", project), block_mode: settings.block_mode, settings_error: settings.state === "unreadable" ? settings.reason : null, inform_only_hooks: informOnly });
+    if (settings.state === "unreadable") problems.push(`The project journal's settings can't be read, so block mode is off: ${settings.reason}. Fix it, or delete it and run repomagpie init --block-mode on.`);
+  }
   for (const j of journals) {
     if (j.skipped.length) problems.push(`${j.skipped.length} ${j.skipped.length === 1 ? "file" : "files"} skipped in the ${j.scope} journal (${tilde(j.path)}).`);
     if (j.unreadable.length) problems.push(`${j.unreadable.length} ${j.unreadable.length === 1 ? "note has" : "notes have"} frontmatter that can't be read in the ${j.scope} journal.`);
@@ -442,6 +458,7 @@ function agentHookReport(spec: HookSpec, where: Where, plain: Map<Agent["id"], b
 }
 
 const COMMENTS = "it has comments, trailing commas or a key written twice, which setup doesn't edit";
+const INFORM_ONLY = "--inform-only";
 
 // The setup command that chooses this agent: without --agents, setup chooses only agents found by
 // their command or app.

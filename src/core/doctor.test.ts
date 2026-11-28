@@ -529,6 +529,41 @@ test("journals: note counts, skipped files and unreadable frontmatter", () => {
   assert.deepEqual({ scope: project.scope, notes: project.notes }, { scope: "project", notes: 1 });
 });
 
+test("journals: the project journal says whether block mode is on; a settings file it can't read is a to-do, block mode off", () => {
+  const box = scratchHome();
+  const magpie = join(box.root, "project", ".magpie");
+  box.write(join(magpie, "notes", "npm--b.md"), renderNote({ id: "pkg:npm/b", name: "b", explored: "2026-11-28", kind: "library", tags: [] }));
+  const project = () => runDoctor(box.request).journals.find((j) => j.scope === "project");
+  assert.deepEqual([project()?.block_mode, project()?.settings_error], [false, null], "no settings file");
+  assert.equal(runDoctor(box.request).journals[0].block_mode, undefined, "the personal journal has no block mode");
+  box.write(join(magpie, "settings.json"), '{ "block_mode": true }');
+  assert.deepEqual([project()?.block_mode, project()?.settings_error], [true, null]);
+  box.write(join(magpie, "settings.json"), '{ "block_mode": 1 }');
+  const report = runDoctor(box.request);
+  assert.equal(report.journals[1].block_mode, false);
+  assert.match(report.journals[1].settings_error ?? "", /block_mode in .*settings\.json must be true or false/);
+  assert.ok(report.problems.some((p) => /^The project journal's settings can't be read, so block mode is off: .*Fix it, or delete it and run repomagpie init --block-mode on\.$/.test(p)));
+});
+
+// Decision 0069: --inform-only never denies, under block mode too. The project journal names the
+// agents that run only such hooks here; one entry without the flag still stops, so it doesn't count.
+test("journals: under block mode, the agents whose hook here runs only with --inform-only", () => {
+  const box = scratchHome();
+  const magpie = join(box.root, "project", ".magpie");
+  box.write(join(magpie, "settings.json"), '{ "block_mode": true }');
+  const claude = join(box.home, ".claude", "settings.json");
+  const hooks = (...commands: string[]) => JSON.stringify({ hooks: { PreToolUse: commands.map((command) => ({ matcher: "Bash|PowerShell|Monitor", hooks: [{ type: "command", command }] })) } });
+  const informOnly = () => runDoctor(box.request).journals.find((j) => j.scope === "project")?.inform_only_hooks;
+  assert.deepEqual(informOnly(), [], "no hook here");
+  box.write(claude, hooks("repomagpie hook claude-code --inform-only"));
+  assert.deepEqual(informOnly(), ["claude-code"]);
+  box.write(join(box.home, ".cursor", "hooks.json"), JSON.stringify({ version: 1, hooks: { beforeShellExecution: [{ command: "repomagpie hook cursor --inform-only", timeout: 10 }] } }));
+  assert.deepEqual(informOnly(), ["claude-code", "cursor"]);
+  box.write(claude, hooks("repomagpie hook claude-code --inform-only", "repomagpie hook claude-code"));
+  assert.deepEqual(informOnly(), ["cursor"], "Claude Code's entry without the flag still stops");
+  assert.equal(runDoctor(box.request).journals[0].inform_only_hooks, undefined, "the personal journal has none");
+});
+
 test("journals: a domain outside the vocabulary is kept in the note and reported as an unknown domain", () => {
   const box = scratchHome();
   const notes = join(box.home, ".magpie", "notes");
