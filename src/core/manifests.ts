@@ -63,6 +63,29 @@ export function readProject(cwd: string, home: string): ProjectText {
   return { folder, manifests, dependencies, keywords, texts };
 }
 
+// One manifest's text as readProject reads it (never through a link, at most 1 MB), or null; for
+// check, which compares a manifest with an earlier commit's.
+export const readManifest = (path: string): string | null => projectFile(path, MANIFEST_SIZE_LIMIT);
+export { MANIFEST_SIZE_LIMIT };
+
+// One manifest's dependencies, each once, as readProject finds them; null for a package.json that
+// isn't JSON, which readProject reads as no dependencies but check can't vouch for.
+export function manifestDependencies(manifest: Manifest, text: string): Dependency[] | null {
+  if (manifest === "package.json") {
+    try {
+      JSON.parse(text);
+    } catch {
+      return null;
+    }
+  }
+  const { type, parse } = PARSERS[manifest];
+  const dependencies: Dependency[] = [];
+  for (const name of parse(text).dependencies) {
+    if (!dependencies.some((d) => d.name === name)) dependencies.push({ type, name });
+  }
+  return dependencies;
+}
+
 // A project file's text, or null: when it can't be read, when it is a link (never followed), or
 // when it is over `limit` bytes (both skipped for the report). With `first`, only that many bytes
 // from its start are read, whatever its size.
