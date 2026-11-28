@@ -45,6 +45,7 @@ repomagpie recall <package>... --json
 - Before you install an alternative, recall it too, as above.
 - In Claude Code, Gemini CLI and Antigravity CLI, the RepoMagpie hook may already check the install and ask (its messages start with `RepoMagpie:`). When it has, don't ask a second time. When the user answers No to the hook's prompt, Claude Code ends your turn and waits, so you can't offer anything right after the No. On the user's next message, offer the alternatives the hook named, unless that message already says what to do instead.
 - In Codex CLI, Cursor and Copilot CLI, the hook can't ask: it stops the install's first try, and the tool error starts with `RepoMagpie:` and holds the note. Show the user that note and ask whether to install anyway or use an alternative. Don't try the install another way. If the user says to go ahead, install the same package again: RepoMagpie lets that install through for 10 minutes, written as `npm install pdfkit`, `npm.cmd install pdfkit` or `pnpm add pdfkit` alike.
+- **Block mode:** when the hook's message says the project's block mode is on, the team turned it on, and the install is stopped every time, in every agent. Show the user the note. Don't install the package again, in any form or any other way, and don't change `.magpie/` to get past it. If the user wants it anyway, they run the install themselves in their own terminal, or change the project's note in a pull request.
 
 ## "What do I have for X?"
 
