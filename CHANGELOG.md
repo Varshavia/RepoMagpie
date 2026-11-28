@@ -6,10 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-11-28
+
+Your team's avoid notes now hold without trusting an agent: `repomagpie check` fails a pull request that adds a package the project journal says to avoid, and with block mode on, the install hook stops an agent's install of one instead of asking.
+
 ### Added
 
-- `repomagpie check` fails a pull request that adds a package your project journal says to avoid. Run it in CI as `repomagpie check --base origin/main`: it reads each manifest (`package.json`, `pyproject.toml`, `Cargo.toml`) at that commit with `git show` and checks only the packages that are new. It prints one line per package with the team's Verdict, and under GitHub Actions an error annotation on the manifest. It exits 0 when nothing avoided was added, 1 when something was, and 2 for a usage or read error. It never reads your personal journal, needs no agent, and makes no network call. [Working as a team](docs/teams.md#a-ci-check-for-avoided-packages) has a GitHub Actions workflow to paste.
-- Block mode per project: with it on, the install hook stops an agent's install of a package the project journal says to avoid, instead of asking, in all six agents with a hook, every time. Turn it on with `repomagpie init --block-mode on` or the **Block mode** switch in the app's Project view; both write `.magpie/settings.json`, which you commit so the team gets it. The agent is told the package and the team's Verdict, and that to go ahead you install it yourself in a terminal or change the note in a pull request. Your personal avoid notes still ask. `repomagpie doctor` says whether block mode is on, names a settings file it can't read, and says when this machine's hook runs with `--inform-only`, so block mode won't stop anything there.
+- `repomagpie check` fails a pull request that adds a package your project journal says to avoid. In CI, `repomagpie check --base origin/main` reads each manifest (`package.json`, `pyproject.toml`, `Cargo.toml`) as it was on that branch and checks only the new packages; without `--base` it checks every dependency. It prints one line per package with the team's Verdict, and under GitHub Actions an error annotation on the manifest. It exits 0 when nothing avoided was added, 1 when something was, and 2 for a usage or read error. It never reads your personal journal, needs no agent and makes no network calls. [Working as a team](docs/teams.md#a-ci-check-for-avoided-packages) has a GitHub Actions workflow to paste.
+- Block mode per project. With it on, the install hook stops an agent's install of a package the project journal says to avoid, every time, instead of asking, in all six agents with a hook. Turn it on with `repomagpie init --block-mode on` or the **Block mode** switch in the app's Project view. Both write `.magpie/settings.json`; commit it so the team gets it. The agent is told the package and the team's Verdict, and that only you can go ahead: install it yourself in a terminal, or change the note in a pull request. Your personal avoid notes still ask.
+
+### Changed
+
+- `repomagpie doctor`'s project line says `block mode on` or `block mode off`. It names a settings file it can't read, and says when this machine's hook runs with `--inform-only`, so block mode won't stop anything there.
 
 ## [0.4.0] - 2026-11-24
 
@@ -503,7 +511,8 @@ The first pre-release, for early testers.
 - `GITHUB_TOKEN`, if set, is used for GitHub requests and never printed.
 - A package name never holds `\`, `:` or `%`, or starts with a dot, so `magpie note` and `magpie import` refuse a file path given as a name.
 
-[Unreleased]: https://github.com/Varshavia/RepoMagpie/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/Varshavia/RepoMagpie/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/Varshavia/RepoMagpie/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/Varshavia/RepoMagpie/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/Varshavia/RepoMagpie/compare/v0.3.0-beta.1...v0.3.0
 [0.3.0-beta.1]: https://github.com/Varshavia/RepoMagpie/compare/v0.2.1...v0.3.0-beta.1
