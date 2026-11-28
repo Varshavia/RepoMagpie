@@ -546,6 +546,37 @@ test("domains: removing a suggestion works in the project journal too", async ({
   expect(readFileSync(magpie.note("npm--pdfkit.md", "project"), "utf8")).toBe(text.replace("[api, tooling]", "[tooling]"));
 });
 
+// Block mode (decision 0069): the switch under the sharing line writes settings.json, which the
+// hook reads; a reload shows what the file says.
+test("project: the block mode switch writes .magpie/settings.json and says to commit it; a broken file shows it off, and why", async ({ page, magpie }) => {
+  const file = join(magpie.project, ".magpie", "settings.json");
+  await magpie.open(page);
+  await page.getByRole("radio", { name: "Project" }).click();
+  const group = page.getByRole("radiogroup", { name: "Block mode" });
+  await expect(group.getByRole("radio", { name: "Off" })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByText(/^Off: RepoMagpie asks before an agent installs a package this journal says to avoid\./)).toBeVisible();
+  await group.getByRole("radio", { name: "On" }).click();
+  await expect(page.getByText("Block mode is on. Commit .magpie/settings.json so it applies to your team.")).toBeVisible();
+  await expect(group.getByRole("radio", { name: "On" })).toHaveAttribute("aria-checked", "true");
+  expect(JSON.parse(readFileSync(file, "utf8"))).toEqual({ block_mode: true });
+
+  await page.reload();
+  await page.getByRole("radio", { name: "Project" }).click();
+  await expect(group.getByRole("radio", { name: "On" })).toHaveAttribute("aria-checked", "true");
+  await group.getByRole("radio", { name: "Off" }).click();
+  await expect(page.getByText("Block mode is off. Commit .magpie/settings.json so it applies to your team.")).toBeVisible();
+  expect(JSON.parse(readFileSync(file, "utf8"))).toEqual({ block_mode: false });
+
+  writeFileSync(file, "{");
+  await page.reload();
+  await page.getByRole("radio", { name: "Project" }).click();
+  await expect(page.getByText("Off: .magpie/settings.json can't be read. Fix it, or delete it and turn block mode on here.")).toBeVisible();
+  await expect(group.getByRole("radio", { checked: true })).toHaveCount(0);
+  await group.getByRole("radio", { name: "On" }).click();
+  await expect(page.getByText(/^Couldn't change block mode\. Won't change .*settings\.json: /)).toBeVisible();
+  expect(readFileSync(file, "utf8")).toBe("{");
+});
+
 test("search: the domain filter keeps only notes with it; each row says why it matched", async ({ page, magpie }) => {
   withDomains(magpie, "npm--pdfkit.md", "domains: [tooling]\n");
   await magpie.open(page);

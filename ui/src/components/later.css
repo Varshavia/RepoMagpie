@@ -98,6 +98,11 @@
 .repository p { margin: 0; overflow-wrap: anywhere; }
 .repository-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sm); font-weight: 600; }
 .repository-host, .repository-sharing { color: var(--ink-muted); font-weight: 400; }
+/* Block mode (decision 0069): the label and Off / On on one line, its help and status muted under it. */
+.block-mode { margin-top: var(--xs); }
+.block-mode-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sm); }
+.block-mode-label { font-weight: 600; }
+.block-mode [role="status"]:empty { display: none; }
 
 /* Suggest's last section: every dependency the project uses that a note says to avoid, collapsed. */
 .avoided { flex: none; max-height: 40%; overflow-y: auto; border-top: 1px solid var(--hairline); }

@@ -6,7 +6,7 @@ import type { DeleteJson, RestoreJson } from "../../src/core/delete.ts";
 import type { DiscoverJson } from "../../src/core/discover.ts";
 import type { GraphJson, NoteJson, NoteListJson, NotePreviewJson, SettingsJson, TagListJson } from "../../src/core/documents.ts";
 import type { RecallMatch } from "../../src/core/recall.ts";
-import type { ProjectInfoJson } from "../../src/core/repository.ts";
+import type { BlockModeJson, ProjectJson as ProjectInfoJson } from "../../src/core/block-mode.ts";
 import type { ImportJson, NoteJson as SavedNoteJson } from "../../src/core/save.ts";
 import type { SearchResult } from "../../src/core/search.ts";
 import type { StarsJson } from "../../src/core/stars.ts";
@@ -14,7 +14,7 @@ import type { SuggestJson } from "../../src/core/suggest.ts";
 import type { TagsFromTopicsJson } from "../../src/core/tags-from-topics.ts";
 import type { Patch } from "./logic/edits.ts";
 
-export type { ProjectInfoJson };
+export type { ProjectInfoJson, BlockModeJson }; // GET /api/project: git's part and block mode
 export type { GraphJson, NoteJson, NoteListJson, NotePreviewJson, SettingsJson, TagListJson, ImportJson, SavedNoteJson, SearchResult, SuggestJson, AdoptJson, TagsFromTopicsJson, DeleteJson, RestoreJson, DiscoverJson, StarsJson };
 export type Scope = "personal" | "project";
 export type Address = { id: string } | { file: string };
