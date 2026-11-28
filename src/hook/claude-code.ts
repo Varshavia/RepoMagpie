@@ -1,9 +1,11 @@
 // Claude Code PreToolUse adapter (spec §6, decisions 0024, 0032 and 0036): the tool call's JSON in,
-// the hook's JSON out. An exact avoid note asks the user; any other match informs; it never denies.
+// the hook's JSON out. An exact avoid note asks the user; any other match informs. It denies only
+// under a project's block mode, for the project journal's avoid notes (decision 0069).
 // The texts come from the core. Returns null when there is nothing to say. The caller prints the
 // result and always exits 0 (fails open).
 import { isRecord } from "../core/note-cache.ts";
-import { agentContext, askReason, parseInput, recallFor, userMessage, type HookContext } from "./core.ts";
+import { blockedLine, blockReason } from "./block.ts";
+import { agentContext, askReason, CLAUDE_CODE, parseInput, recallFor, userMessage, type HookContext } from "./core.ts";
 
 export type { HookContext } from "./core.ts";
 
@@ -21,6 +23,12 @@ export function hookOutput(input: string, ctx: HookContext): string | null {
   if (typeof command !== "string" || (typeof call.tool_name === "string" && !SHELL_TOOLS.has(call.tool_name))) return null;
   const r = recallFor(command, typeof call.cwd === "string" ? call.cwd : null, ctx);
   if (!r) return null;
+  if (r.blocked.length) {
+    return JSON.stringify({
+      hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: blockReason(r, CLAUDE_CODE) },
+      systemMessage: blockedLine(r),
+    });
+  }
   if (r.avoid.length) {
     return JSON.stringify({
       hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "ask", permissionDecisionReason: askReason(r), additionalContext: agentContext(r) },
