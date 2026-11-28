@@ -32,7 +32,7 @@ Format: **Status** (proposed / accepted / superseded by NNNN), **Context**, **De
 | 0021 | [Local UI server](0021-local-ui-server.md) | accepted |
 | 0022 | [Frontend stack](0022-frontend-stack.md) | accepted |
 | 0023 | [The API is the `--json` contract](0023-api-is-the-json-contract.md) | accepted |
-| 0024 | [Recall asks on avoid notes](0024-recall-asks-on-avoid-notes.md) | accepted (refines 0010; refined by 0036 for agents that can't ask) |
+| 0024 | [Recall asks on avoid notes](0024-recall-asks-on-avoid-notes.md) | accepted (refines 0010; refined by 0036 for agents that can't ask, and by 0069 for a project in block mode) |
 | 0025 | [Bundle the CLI](0025-bundle-the-cli.md) | accepted |
 | 0026 | [The app is the workspace; v0.2 is "Connect"](0026-the-app-is-the-workspace.md) | accepted (changes the graph's status in 0010) |
 | 0027 | [`alternatives` becomes active; `works_with` stays planned](0027-alternatives-active.md) | accepted (accepts 0007 in part) |
@@ -44,7 +44,7 @@ Format: **Status** (proposed / accepted / superseded by NNNN), **Context**, **De
 | 0033 | [Releases are staged from CI](0033-releases-staged-from-ci.md) | accepted |
 | 0034 | [The MCP server](0034-the-mcp-server.md) | accepted (supersedes the MCP timing in 0002 and 0010; the note tool's default refined by 0064 for the Claude Code plugin) |
 | 0035 | [`setup` and `doctor` change other tools' settings safely](0035-setup-and-doctor.md) | accepted (hook entries for other agents refined by 0036; which agents are chosen, deleting backups and doctor's to-dos refined by 0038; removing the shared skill refined by 0052; the hook's form superseded by 0061; the absolute `node` refined by 0063 for the Claude Code plugin) |
-| 0036 | [The hook in agents that can't ask](0036-hooks-in-other-agents.md) | accepted (refines 0024 and 0035) |
+| 0036 | [The hook in agents that can't ask](0036-hooks-in-other-agents.md) | accepted (refines 0024 and 0035; refined by 0069: block mode never hands out the retry) |
 | 0037 | [Deleting a note moves it to the trash](0037-deleting-a-note-moves-it-to-the-trash.md) | accepted |
 | 0038 | [`setup` chooses agents found by command or app, and deletes its backups on request](0038-setup-chooses-found-agents-and-deletes-backups-on-request.md) | accepted (refines 0035) |
 | 0039 | [A note on a registry package starts as `library`](0039-a-registry-package-note-starts-as-library.md) | accepted (adds to 0030) |
@@ -77,3 +77,4 @@ Format: **Status** (proposed / accepted / superseded by NNNN), **Context**, **De
 | 0066 | [The plugin's node-missing check comes after launch](0066-the-node-missing-check-after-launch.md) | accepted (supersedes 0063's node-missing check before the marketplace) |
 | 0067 | [`doctor` reports what the plugin provides](0067-doctor-reports-what-the-plugin-provides.md) | accepted (supersedes 0064's consequence that `doctor` doesn't report the switch) |
 | 0068 | [Import GitHub stars into the inbox](0068-import-github-stars-into-the-inbox.md) | accepted (builds the `import --stars` 0019 left for later) |
+| 0069 | [The team's avoid rule, enforced: `repomagpie check` and block mode](0069-the-teams-avoid-rule-enforced.md) | accepted (refines 0024's "never denies" and 0036's retry for a project in block mode; adds `.magpie/settings.json`) |

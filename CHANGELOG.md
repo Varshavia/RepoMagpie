@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `repomagpie check` fails a pull request that adds a package your project journal says to avoid. Run it in CI as `repomagpie check --base origin/main`: it reads each manifest (`package.json`, `pyproject.toml`, `Cargo.toml`) at that commit with `git show` and checks only the packages that are new. It prints one line per package with the team's Verdict, and under GitHub Actions an error annotation on the manifest. It exits 0 when nothing avoided was added, 1 when something was, and 2 for a usage or read error. It never reads your personal journal, needs no agent, and makes no network call. [Working as a team](docs/teams.md#a-ci-check-for-avoided-packages) has a GitHub Actions workflow to paste.
+- Block mode per project: with it on, the install hook stops an agent's install of a package the project journal says to avoid, instead of asking, in all six agents with a hook, every time. Turn it on with `repomagpie init --block-mode on` or the **Block mode** switch in the app's Project view; both write `.magpie/settings.json`, which you commit so the team gets it. The agent is told the package and the team's Verdict, and that to go ahead you install it yourself in a terminal or change the note in a pull request. Your personal avoid notes still ask. `repomagpie doctor` says whether block mode is on, names a settings file it can't read, and says when this machine's hook runs with `--inform-only`, so block mode won't stop anything there.
+
 ## [0.4.0] - 2026-11-24
 
 Bring the repositories you starred on GitHub into your inbox, from the CLI or the app, without your agent taking a star for a decision. Search, catalog, suggest and the graph are faster on a journal of 10,000 notes, and the graph's similar edges weigh rare topics more. `doctor` says what the Claude Code plugin brings.
