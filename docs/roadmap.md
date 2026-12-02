@@ -505,6 +505,9 @@ An empty journal fills in a minute from the repositories the user starred, witho
 
 **Done when:** a user with hundreds of stars previews them, imports the 100 newest, reviews them in the Starred tab, and the agent's recall and hook answers are unchanged.
 
+Follow-up (the maintainer, 2026-12-02):
+- [ ] `repomagpie import --stars` skips the repositories the user owns, or lists them apart in the preview: a star on your own repository isn't a tool you tried. Today they are imported like any other star.
+
 ## Teams after launch
 The project journal is the team feature. What comes after launch builds on git, not on a server.
 
