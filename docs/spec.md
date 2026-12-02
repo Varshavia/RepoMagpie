@@ -522,7 +522,7 @@ Documents that the local app's API returns and no v0.1 command prints yet ([deci
 
 `manifest_types`: the package types the nearest manifests name (`package.json` npm, `pyproject.toml` pypi, `Cargo.toml` cargo), `[]` without one. The app's Add preselects npm when it is empty ([decision 0058](decisions/0058-the-type-of-a-bare-name.md)). Added on `feat/project-journal`; an addition.
 
-**Starting the project journal** (`POST /api/project/start`, the app's "Turn on shared notes"). Creates `.magpie/` with its `.gitignore` and `tags.md` where `note --to project` would, and answers `{"path": "/work/app/.magpie", "created": true}`; `created` is `false` when it was there. 422, with nothing written, outside a git repository ("This folder isn't in a git repository, so there is no project to share a journal with. Start repomagpie ui inside a git project.") or when the journal found is outside the repository's root.
+**Starting the project journal** (`POST /api/project/start`, the app's "Turn on shared notes"). Creates `.magpie/` with its `.gitignore` and `tags.md` where `note --to project` would in the project open in the app, and answers `{"path": "/work/app/.magpie", "created": true}`; `created` is `false` when it was there. 422, with nothing written, outside a git repository ("This folder isn't in a git repository, so there is no project to share a journal with. Start repomagpie ui inside a git project.") or when the journal found is outside the repository's root.
 
 **The project's repository** (`GET /api/project`, the app's Project view). Which repository the project journal belongs to, and whether its shared notes are committed and pushed:
 
@@ -540,9 +540,27 @@ Documents that the local app's API returns and no v0.1 command prints yet ([deci
 - `repository`: from the remote `origin`, else the first remote. `https://`, `ssh://` and `git@host:owner/repo` URLs, with or without `.git`, give `owner/repo` (a GitLab subgroup path stays whole) and the host. Credentials in the URL (`https://user:token@…`) are dropped before anything else reads it. `url` is the web page for github.com, gitlab.com and bitbucket.org, or for any `https://` remote, and `null` otherwise. Without a remote: the repository folder's name, `host` and `url` `null`. `null` outside a git repository or when git can't be run.
 - `sharing`: one line about `.magpie/`. From `git status --porcelain -- .magpie` (ignored files don't count) and, with an upstream, `git rev-list --count @{upstream}..HEAD -- .magpie`. "N shared note files aren't committed yet, so your team can't see them.", else "Committed, not pushed yet.", else "Shared notes are committed.". Without an upstream, only the first and the last. `null` before `.magpie/` exists, and when git is missing, fails or takes over 1.5 s.
 - `upstream`: `true` when the current branch tracks a remote branch (`git rev-parse --abbrev-ref --symbolic-full-name @{upstream}` answers), as the local config has it; `false` otherwise, and when git is missing or fails. Before shared notes are on, the app then says to pull first ([working as a team](teams.md#turned-on-shared-notes-on-two-machines)). Added in 0.2.1.
-- Local git only: no fetch, no pull, nothing over the network. git runs by its absolute path from `PATH`, without a shell, in the repository's root, with `GIT_CEILING_DIRECTORIES` set to the folder above it, `GIT_TERMINAL_PROMPT=0` and `GIT_OPTIONAL_LOCKS=0`. Only this endpoint calls git: recall, the hook and the other documents never do. It is its own endpoint, not part of the settings document, because the app loads settings at start, and git should run only when the Project view opens.
+- Local git only: no fetch, no pull, nothing over the network. git runs by its absolute path from `PATH`, without a shell, in the repository's root, with `GIT_CEILING_DIRECTORIES` set to the folder above it, `GIT_TERMINAL_PROMPT=0` and `GIT_OPTIONAL_LOCKS=0`, and every command starts with `-c core.fsmonitor=false`, so the repository's own config can't make git run a program on `status` ([decision 0070](decisions/0070-a-project-switcher-in-the-app.md)). Only this endpoint calls git: recall, the hook and the other documents never do. It is its own endpoint, not part of the settings document, because the app loads settings at start, and git should run only when the Project view opens.
 
 **Block mode** (`POST /api/project/block-mode` with `{"on": true}` or `false`, the Project view's switch; [decision 0069](decisions/0069-the-teams-avoid-rule-enforced.md)). Sets it as `repomagpie init --block-mode` does and answers the same document: `{"project_journal": "...", "file": ".../.magpie/settings.json", "block_mode": true}`. 400 when `on` isn't `true` or `false`, or without a project journal (nothing is created); 422, with the file left as it is, when `settings.json` can't be read.
+
+**Recent projects** (`GET /api/projects`, and the answer of `POST /api/projects/open` and `POST /api/projects/forget`; the app's project switcher, [decision 0070](decisions/0070-a-project-switcher-in-the-app.md)). The repositories used in the app, newest first, at most 10, and which one is open:
+
+```json
+{
+  "current": "/work/widget",
+  "projects": [
+    { "path": "/work/widget", "name": "acme/widget", "host": "github.com", "found": true, "current": true },
+    { "path": "/work/old-app", "name": null, "host": null, "found": false, "current": false }
+  ]
+}
+```
+
+- `current`: the root of the repository open in the app; `null` when it was started outside a git repository and none was opened since.
+- `path`: a repository's root. `name` and `host`: as `GET /api/project` last gave them for it (`repository.name` and `repository.host`), `null` before. `found`: the folder exists and has `.git`; nothing else is read, and no git runs.
+- Kept in `<personal journal>/.cache/recent-projects.json` as `{"version": 1, "files": {}, "data": [{"path", "name", "host"}, …]}`, written like the other caches (section 7) and only when the personal journal exists. A file that can't be read is an empty list. A repository is added, or moved first, when `repomagpie ui` starts in it and when the app opens it.
+- `POST /api/projects/open` with `{"path"}`: the folder's path is checked as `--project` is (absolute, no `..`, no device name or path, not on another machine; 400 otherwise), then the repository's root above it opens, as `--project` finds it. 422 when the folder doesn't exist, isn't a folder or isn't inside a git repository: the document as it was, with `error`. Nothing is written in the folder; `.magpie/` is not created.
+- `POST /api/projects/forget` with `{"path"}`: the entry leaves the list; the folder is never touched.
 
 **Tag list.** One journal's tags, from its `tags.md`, or the starter list for a journal not created yet (section 3). `exists` says whether the journal has its `tags.md`.
 
