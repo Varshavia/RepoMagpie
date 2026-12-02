@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { scratchBase } from "./fixtures/scratch.ts";
-import { chooseRemote, countChanged, parseRemote, projectInfo, sharingLine } from "./repository.ts";
+import { chooseRemote, countChanged, gitArgs, parseRemote, projectInfo, sharingLine } from "./repository.ts";
 
 // The Project view's identity and sharing line (docs/ui.md §7): from local git only.
 
@@ -158,4 +158,25 @@ test("projectInfo with git: uncommitted, then committed; an empty .git never rea
   git("update-ref", "refs/remotes/origin/main", "HEAD");
   git("branch", "--set-upstream-to=origin/main");
   assert.deepEqual(await projectInfo(real).then(({ sharing, upstream }) => ({ sharing, upstream })), { sharing: "Shared notes are committed.", upstream: true });
+});
+
+// Decision 0070: every git call the app's server makes for a project starts with
+// -c core.fsmonitor=false, so a repository's own .git/config can't name a program for git to run.
+test("gitArgs: core.fsmonitor is off before every command", () => {
+  assert.deepEqual(gitArgs(["status", "--porcelain=v1"]), ["-c", "core.fsmonitor=false", "status", "--porcelain=v1"]);
+  assert.deepEqual(gitArgs(["config", "--get-regexp", "^remote\\..*\\.url$"]).slice(0, 2), ["-c", "core.fsmonitor=false"]);
+});
+
+test("projectInfo with git: a repository's core.fsmonitor command never runs", { skip: !hasGit && "git isn't on PATH" }, async () => {
+  const place = box();
+  const env = { ...process.env, GIT_CEILING_DIRECTORIES: join(place.cwd, "..") };
+  const git = (...args: string[]) => execFileSync("git", args, { cwd: place.cwd, env, stdio: "ignore" });
+  const marker = join(place.cwd, "..", "fsmonitor-ran"); // outside the repository, so status doesn't list it
+  git("init", "-q");
+  // A hostile repository's config: git runs this hook through its shell on status and the like.
+  git("config", "core.fsmonitor", `echo ran > '${marker.replace(/\\/g, "/")}'`);
+  writeFileSync(join(place.cwd, ".magpie", "notes", "npm--a.md"), "x\n");
+  const info = await projectInfo({ ...place, env: process.env as Record<string, string> });
+  assert.equal(info.sharing, "1 shared note file isn't committed yet, so your team can't see them.");
+  assert.equal(existsSync(marker), false, "the repository's fsmonitor command ran");
 });
