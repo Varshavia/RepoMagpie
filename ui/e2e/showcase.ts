@@ -3,7 +3,8 @@
 // screens notes (journal.ts), the public repositories of the retrieval baseline
 // (scripts/fixtures/retrieval.json) written as an import writes them, from that metadata only, and
 // a few npm notes. Verdicts on real projects say what the note is for, never how good a project is;
-// the one avoid note is pdfkit. No network: nothing here fetches.
+// the one avoid note is pdfkit. Three inbox notes are starred, as an import of GitHub stars writes
+// them. No network: nothing here fetches.
 import { readFileSync } from "node:fs";
 import { captureNote } from "../../src/core/capture.ts";
 import { countSkillFolders, type RepoMetadata } from "../../src/core/github.ts";
@@ -37,10 +38,11 @@ const link = (fullName: string) => `[[${stem(fullName)}|${fullName.split("/")[1]
 
 // Per repository: its tags, a Verdict (none: an inbox note), and optional links and alternatives.
 // Left out: repositories the example vault has, and the ones the npm notes below stand for.
-const NOTES: Record<string, { tags: string[]; verdict?: string; myNotes?: string; alternatives?: string[]; explored: string }> = {
+// starred: the day it was starred on GitHub, as `repomagpie import --stars` writes it (decision 0068).
+const NOTES: Record<string, { tags: string[]; verdict?: string; myNotes?: string; alternatives?: string[]; explored: string; starred?: string }> = {
   "coollabsio/coolify": { tags: ["self-hosting"], verdict: "use for deploying side projects to my own server", explored: "2026-08-14" },
-  "OpenHands/OpenHands": { tags: ["ai-agents"], explored: "2026-10-12" },
-  "getmaxun/maxun": { tags: ["crawling", "browser-automation"], explored: "2026-10-13" },
+  "OpenHands/OpenHands": { tags: ["ai-agents"], explored: "2026-10-12", starred: "2026-06-03" },
+  "getmaxun/maxun": { tags: ["crawling", "browser-automation"], explored: "2026-10-13", starred: "2026-07-21" },
   "open-webui/open-webui": { tags: ["ai-agents", "self-hosting"], verdict: "use as the chat interface for local models", myNotes: `Runs against ${link("ollama/ollama")} on the home server.`, explored: "2026-09-03" },
   "browser-use/browser-use": { tags: ["ai-agents", "browser-automation"], verdict: "use when an agent should drive a real browser from Python", explored: "2026-09-18" },
   "langflow-ai/langflow": { tags: ["ai-agents", "workflow"], verdict: "use for sketching an LLM pipeline visually before writing it", explored: "2026-09-09" },
@@ -57,7 +59,7 @@ const NOTES: Record<string, { tags: string[]; verdict?: string; myNotes?: string
   "umami-software/umami": { tags: ["self-hosting", "frontend"], verdict: "use for page analytics on my own server", explored: "2026-09-29" },
   "jgm/pandoc": { tags: ["cli"], verdict: "use for converting Markdown to Word and PDF", explored: "2026-08-19" },
   "yt-dlp/yt-dlp": { tags: ["cli"], verdict: "use for saving conference talks to watch offline", explored: "2026-10-02" },
-  "immich-app/immich": { tags: ["self-hosting"], explored: "2026-10-14" },
+  "immich-app/immich": { tags: ["self-hosting"], explored: "2026-10-14", starred: "2026-05-11" },
   "prisma/orm": { tags: ["database"], verdict: "use for typed database access in TypeScript", explored: "2026-08-25" },
   "firecrawl/firecrawl": { tags: ["crawling", "ai-agents"], verdict: "use for crawling a whole site into Markdown", explored: "2026-09-28" },
   "lovell/sharp": { tags: ["frontend"], verdict: "use for resizing images in a Node build step", explored: "2026-09-06" },
@@ -98,7 +100,8 @@ export function showcaseNotes(screens: Record<string, string>): Record<string, s
     const note = captureNote(null, { purl: target.purl, source: metadata.url, metadata, today: spec.explored, known: { tagList: [], shared: new Set() }, tags: spec.tags, verdict: spec.verdict, myNotes: spec.myNotes });
     if (!note.text) throw new Error(`${repo.full_name}: ${note.error}`);
     const alternatives = spec.alternatives ? `alternatives: [${spec.alternatives.map((a) => JSON.stringify(a)).join(", ")}]\n` : "";
-    notes[fileNameFor(target.purl)] = note.text.replace("status: reviewed\n", `status: reviewed\n${alternatives}`);
+    const starred = spec.starred ? `starred: ${spec.starred}\n` : "";
+    notes[fileNameFor(target.purl)] = note.text.replace(/^(explored: .*\n)/m, `$1${starred}`).replace("status: reviewed\n", `status: reviewed\n${alternatives}`);
   }
   return notes;
 }
