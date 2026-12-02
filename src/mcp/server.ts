@@ -1,14 +1,12 @@
 // repomagpie mcp (decision 0034): the MCP server's tools, a thin layer over core. Each tool returns
 // the document the CLI's --json prints for the same input, as structuredContent and as JSON text.
 // Never writes to stdout itself: stdout carries the protocol; warnings go to `log` (stderr).
-import { statSync } from "node:fs";
-import { isAbsolute, sep } from "node:path";
 import { fromJsonSchema, McpServer } from "@modelcontextprotocol/server";
 import { CfWorkerJsonSchemaValidator } from "@modelcontextprotocol/server/validators/cf-worker";
 import { catalogForAgent, compactForAgent, runCatalog } from "../core/catalog.ts";
 import { DOMAIN_IDS, DOMAIN_LIMIT, DOMAINS } from "../core/domains.ts";
 import type { PackageType } from "../core/identity.ts";
-import { gitRoot, usable, type Place } from "../core/journals.ts";
+import { folderInput, gitRoot, type Place } from "../core/journals.ts";
 import { KINDS } from "../core/note.ts";
 import { takeSkipped } from "../core/note-cache.ts";
 import type { Outcome } from "../core/outcome.ts";
@@ -211,25 +209,10 @@ export function buildServer(options: McpOptions): McpServer {
 }
 
 // The folder a call runs in (decision 0034, "The project folder" and "Limits"): the project
-// argument, or the server's own folder. An absolute path without "..", control characters or a
-// Windows device name, to a folder that exists.
-const DEVICE = /^(con|prn|aux|nul|conin\$|conout\$|com[0-9¹²³]|lpt[0-9¹²³])(\..*)?$/i;
+// argument, or the server's own folder, checked by core's folderInput (the app's "Open a folder" uses
+// the same rules, decision 0070). LIMITS.project is folderInput's length limit.
 export function projectFolder(value: unknown, cwd: string, platform = process.platform): { cwd: string } | { error: string } {
   if (value === undefined) return { cwd };
-  if (typeof value !== "string" || !value) return { error: "project must be a folder's absolute path." };
-  if (value.length > LIMITS.project) return { error: `project is longer than ${LIMITS.project} characters.` };
-  if (/[\u0000-\u001f\u007f-\u009f]/.test(value)) return { error: "project holds a control character." };
-  if (/^[\\/]{2}[?.][\\/]/.test(value)) return { error: "project can't be a device path." };
-  // Looking connects to that machine and sends it the user's Windows sign-in hash, as the hooks know.
-  if (!usable(value, cwd, platform)) return { error: "project can't be a folder on another machine." };
-  if (!isAbsolute(value)) return { error: "project must be an absolute path." };
-  const parts = value.split(/[\\/]+/);
-  if (parts.includes("..")) return { error: "project can't contain \"..\"." };
-  if (parts.some((part) => DEVICE.test(part.trim()))) return { error: "project names a device (CON, NUL, COM1, …)." };
-  try {
-    if (!statSync(value).isDirectory()) return { error: "project isn't a folder." };
-  } catch {
-    return { error: "project doesn't exist." };
-  }
-  return { cwd: value.endsWith(sep) && value.length > 1 ? value.slice(0, -1) : value };
+  const folder = folderInput(value, cwd, "project", platform);
+  return "error" in folder ? { error: folder.error } : { cwd: folder.folder };
 }
