@@ -78,3 +78,4 @@ Format: **Status** (proposed / accepted / superseded by NNNN), **Context**, **De
 | 0067 | [`doctor` reports what the plugin provides](0067-doctor-reports-what-the-plugin-provides.md) | accepted (supersedes 0064's consequence that `doctor` doesn't report the switch) |
 | 0068 | [Import GitHub stars into the inbox](0068-import-github-stars-into-the-inbox.md) | accepted (builds the `import --stars` 0019 left for later) |
 | 0069 | [The team's avoid rule, enforced: `repomagpie check` and block mode](0069-the-teams-avoid-rule-enforced.md) | accepted (refines 0024's "never denies" and 0036's retry for a project in block mode; adds `.magpie/settings.json`) |
+| 0070 | [A project switcher in the app](0070-a-project-switcher-in-the-app.md) | accepted (one exception to the app's "no path from a request reaches the file system": opening a project; 0021's notes-by-PURL unchanged) |
