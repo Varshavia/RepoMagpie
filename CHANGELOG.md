@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- A project switcher in the app. **Switch project**, next to the repository's name in the Project view, lists the last 10 repositories you used in the app, newest first, and opens another one, from the list or by pasting a folder's path. A folder inside a repository opens the repository. Every view follows: the Project view, Search, Suggest, the graph and Add. Nothing is written in the repository, and shared notes stay off until you turn them on. Started outside a git repository, the Project view now offers to open one instead of staying off. **Forget** takes a repository off the list and leaves its folder alone; a folder that's gone shows as "not found". The list is kept in your personal journal's `.cache/`, never in a note or a project. Your agents and hooks don't follow the switch: they use the folder they run in.
+
+### Security
+
+- The app's Project view runs every git command with `-c core.fsmonitor=false`. A repository's own `.git/config` can no longer make `git status` run a program when you open its Project view, whether you started `repomagpie ui` there or opened it with the project switcher. Your repository's config isn't changed.
+
 ## [0.5.0] - 2026-11-28
 
 Your team's avoid notes now hold without trusting an agent: `repomagpie check` fails a pull request that adds a package the project journal says to avoid, and with block mode on, the install hook stops an agent's install of one instead of asking.

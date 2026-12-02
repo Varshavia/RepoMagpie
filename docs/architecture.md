@@ -58,6 +58,8 @@ src/
                suggest: suggest's keywords, scoring and the project's dependencies left out
                init-auto: init's groups of the project's dependencies (avoid, noted, no note)
                check: repomagpie check (decision 0069): the dependencies a project's manifests add
+               recent-projects: the app's project switcher (decision 0070): the recent list in the personal
+               journal's .cache/, and opening a folder as the repository's root, checked as --project is
                since a git ref, against the project journal's avoid notes only
                project-settings: the project journal's settings.json (block mode), read and written;
                block-mode: init --block-mode and the Project view's switch
@@ -111,12 +113,14 @@ src/
                texts and the retry record, for agents that can't ask; block.ts: the deny texts under a
                project's block mode, for every adapter (decision 0069); agents.ts: the agents with an
                adapter. Each adapter is its own chunk, loaded only by its subcommand (check:build)
-  mcp/         server.ts: repomagpie mcp's tools over core (decision 0034): JSON Schemas, the project folder's
-               rules, the server instructions; cli/mcp.ts serves it on stdio. The SDK is bundled into its
+  mcp/         server.ts: repomagpie mcp's tools over core (decision 0034): JSON Schemas, the project folder
+               (its rules in core's journals, shared with the app's switcher), the server instructions; cli/mcp.ts serves it on stdio. The SDK is bundled into its
                own chunk, which only repomagpie mcp loads. jitless.ts: zod generates no code;
                sdk-shims.ts: the SDK's default validator in the build, without ajv
-  server/      repomagpie ui, node:http only: server (security checks, routing, events stream), api (endpoints →
-               core), live (fs.watch + signature check), open (the platform's open command)
+  server/      repomagpie ui, node:http only: server (security checks, routing, events stream, the project
+               watcher a switch restarts), api (endpoints → core; a switch changes the context's folder, so every
+               endpoint after it works in the new project), live (fs.watch + signature check), open (the
+               platform's open command)
 ui/            the local app (decision 0022): React and Vite, built into dist/ui/ (npm run build)
   src/         App.tsx, components/ (one per pane and screen), api.ts (the only way to the journals),
                logic/ (pure, unit-tested: windowing, keys, text, edits, import labels, palette, graph, discover);
