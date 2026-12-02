@@ -1,7 +1,7 @@
 // The README's screenshots (docs/assets/screen-*.png), dark, 1440×900, from the showcase journal
 // (showcase.ts). Run with README_SHOTS=1; skipped otherwise. They overwrite the files in docs/assets/.
 import { execFileSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
@@ -49,27 +49,57 @@ test("suggest for this project", async ({ page, magpie }) => {
   await shoot(page, "screen-suggest");
 });
 
-// The Project view of a real repository (no network: the remote is only a name) whose project
-// journal is committed, so the header names it and says the shared notes are committed.
-test("project view", async ({ page, magpie }) => {
-  expect(gitOnPath(magpie.server.path), `git isn't on magpie ui's PATH: ${magpie.server.path}`).toBe(true);
-  removeFolder(join(magpie.project, ".git")); // the fixture's empty fence
-  const env = { ...process.env, GIT_CEILING_DIRECTORIES: dirname(magpie.project) };
-  const git = (...args: string[]) => execFileSync("git", ["-c", "user.name=T", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args], { cwd: magpie.project, env, stdio: "ignore" });
+test("search", async ({ page, magpie }) => {
+  await magpie.open(page);
+  await page.keyboard.press("/");
+  await page.keyboard.type("browser testing");
+  const results = page.getByRole("listbox", { name: "Search results" }).getByRole("option");
+  await results.filter({ hasText: "microsoft/playwright" }).first().click();
+  await expect(page.getByRole("article").getByRole("heading", { level: 2 })).toBeVisible();
+  await shoot(page, "screen-search");
+});
+
+// A real repository (no network: the remote is only a name) whose project journal is committed, so
+// the header names it and says the shared notes are committed.
+function repository(folder: string, remote: string): void {
+  removeFolder(join(folder, ".git")); // the fixture's empty fence
+  const env = { ...process.env, GIT_CEILING_DIRECTORIES: dirname(folder) };
+  const git = (...args: string[]) => execFileSync("git", ["-c", "user.name=T", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args], { cwd: folder, env, stdio: "ignore" });
+  mkdirSync(join(folder, ".magpie", "notes"), { recursive: true });
   git("init", "-q");
-  git("remote", "add", "origin", "https://github.com/acme/checkout.git");
+  git("remote", "add", "origin", remote);
   // What "Turn on shared notes" writes beside the notes, so the app's .cache/ stays out of git.
-  writeFileSync(join(magpie.project, ".magpie", ".gitignore"), ".cache/\n.trash/\n");
-  writeFileSync(join(magpie.project, ".magpie", "tags.md"), STARTER_TAGS);
+  writeFileSync(join(folder, ".magpie", ".gitignore"), ".cache/\n.trash/\n");
+  writeFileSync(join(folder, ".magpie", "tags.md"), STARTER_TAGS);
   git("add", ".magpie");
   git("commit", "-q", "-m", "Add the team's notes");
+}
+
+// The Project view with the switcher open: the repository it started in, and a second one opened
+// from the switcher before switching back (decision 0070).
+test("project view", async ({ page, magpie }) => {
+  expect(gitOnPath(magpie.server.path), `git isn't on magpie ui's PATH: ${magpie.server.path}`).toBe(true);
+  repository(magpie.project, "https://github.com/acme/checkout.git");
+  const storefront = join(magpie.home, "code", "storefront");
+  mkdirSync(storefront, { recursive: true });
+  repository(storefront, "https://github.com/acme/storefront.git");
   await magpie.open(page);
   await page.getByRole("radio", { name: "Project" }).click();
+  await expect(page.locator(".repository").getByRole("link", { name: "acme/checkout" })).toBeVisible();
+  const switcher = page.getByRole("button", { name: "Switch project" });
+  await switcher.click();
+  await page.getByRole("textbox", { name: "Open a folder" }).fill(storefront);
+  await page.getByRole("button", { name: "Open", exact: true }).click();
+  await expect(page.locator(".repository").getByRole("link", { name: "acme/storefront" })).toBeVisible();
+  await switcher.click();
+  await page.getByRole("list", { name: "Recent projects" }).getByRole("button", { name: /^acme\/checkout/ }).click();
   await expect(page.locator(".repository").getByRole("link", { name: "acme/checkout" })).toBeVisible();
   await expect(page.locator(".repository")).toContainText("Shared notes are committed.");
   await page.getByRole("button", { name: /All notes/ }).click();
   await page.getByRole("listbox", { name: "All notes" }).getByRole("option").filter({ hasText: "zod" }).click();
   await expect(page.getByRole("article").getByRole("heading", { level: 2, name: "zod" })).toBeVisible();
+  await switcher.click();
+  await expect(page.getByRole("list", { name: "Recent projects" }).getByRole("listitem")).toHaveCount(2);
   await shoot(page, "screen-project");
 });
 
