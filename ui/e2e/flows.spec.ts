@@ -1,7 +1,7 @@
 // End-to-end flows of the local app (docs/ui.md §11) against magpie ui on a temporary journal:
 // inbox review, search, add, import, conflicts, live updates, the palette and the keyboard map.
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, sep } from "node:path";
 import { removeFolder } from "../../src/core/copy-folder.ts";
 import { STARTER_TAGS } from "../../src/core/journals.ts";
@@ -649,14 +649,82 @@ test.describe("no project", () => {
     await expect(pane).not.toContainText(/project|both journals/i);
   });
 
-  // §2 of the project-journal brief: outside a git repository, the Project switch stays off, with
-  // today's hint, and there is no button to start one.
-  test("project journal: outside a git repository, the Project switch is off with its hint; no Turn on button", async ({ page, magpie }) => {
+  // The project switcher (decision 0070): outside a git repository, the Project view offers to open
+  // one, and there is no button to start shared notes. A folder inside a repository opens the
+  // repository; a second one comes from the recent list; every view follows; forget leaves the folder.
+  test("project switcher: open a project by path, switch from the recent list, every view follows, forget one", async ({ page, magpie }) => {
+    const app = magpie.project;
+    const other = join(magpie.home, "code", "other");
+    mkdirSync(join(app, "src"), { recursive: true });
+    mkdirSync(join(other, ".git"), { recursive: true });
+    mkdirSync(join(other, ".magpie", "notes"), { recursive: true });
+    writeFileSync(join(other, ".magpie", "notes", "npm--zod.md"), renderNote({ id: "pkg:npm/zod", name: "zod", explored: "2026-10-02", kind: "library", tags: [], verdict: "the other team validates with zod" }));
+    writeFileSync(join(other, "package.json"), JSON.stringify({ dependencies: { zod: "*" } }));
+
     await magpie.open(page);
-    const project = page.getByRole("radio", { name: "Project" });
-    await expect(project).toBeDisabled();
-    await expect(project).toHaveAttribute("title", "No project journal: start repomagpie ui inside a project");
+    await page.getByRole("button", { name: /All notes/ }).click();
+    await page.getByRole("radio", { name: "Project" }).click();
+    await expect(page.getByRole("heading", { name: "Open a project" })).toBeVisible();
+    await expect(page.getByText("No recent projects yet.", { exact: false })).toBeVisible();
     await expect(page.getByRole("button", { name: /^Turn on shared notes/ })).toHaveCount(0);
+
+    // A wrong path says why and opens nothing; a subfolder opens the repository.
+    const field = page.getByRole("textbox", { name: "Open a folder" });
+    await field.fill(join(magpie.home, "nowhere"));
+    await page.getByRole("button", { name: "Open", exact: true }).click();
+    await expect(page.getByRole("alert")).toHaveText("That path doesn't exist.");
+    await expect(field).toHaveAttribute("aria-invalid", "true");
+    await field.fill(join(app, "src"));
+    await page.getByRole("button", { name: "Open", exact: true }).click();
+    const notes = page.getByRole("listbox", { name: "All notes" });
+    await expect(notes.getByRole("option", { name: /puppeteer/ })).toBeVisible();
+
+    // From the Project view's header, open the second repository by path.
+    const switchProject = page.getByRole("button", { name: "Switch project" });
+    await switchProject.click();
+    await expect(switchProject).toHaveAttribute("aria-expanded", "true");
+    const menu = page.getByRole("group", { name: "Switch project" });
+    await expect(menu.getByRole("listitem")).toHaveCount(1);
+    await expect(menu.getByRole("button", { name: /^app/ })).toBeDisabled(); // the current one
+    await menu.getByRole("textbox", { name: "Open a folder" }).fill(other);
+    await menu.getByRole("button", { name: "Open", exact: true }).click();
+    await expect(menu).toHaveCount(0);
+    await expect(notes.getByRole("option", { name: /zod/ })).toBeVisible();
+    await expect(notes.getByRole("option", { name: /puppeteer/ })).toHaveCount(0);
+
+    // Every view reads the new project: search, Suggest, the graph.
+    await page.keyboard.press("/");
+    await page.getByRole("searchbox", { name: "Search notes" }).fill("validates");
+    await expect(page.getByRole("listbox", { name: "Search results" }).getByRole("option", { name: /zod/ })).toBeVisible();
+    await page.getByRole("searchbox", { name: "Search notes" }).fill("puppeteer");
+    const hits = page.getByRole("listbox", { name: "Search results" }).getByRole("option");
+    await expect(hits).toHaveCount(1); // the personal pdfkit note says "use puppeteer"
+    await expect(hits.filter({ hasText: /^puppeteer/ })).toHaveCount(0);
+    await page.getByRole("navigation").getByRole("button", { name: "Suggest" }).click();
+    await expect(page.getByText(`From the manifests and README in ~${sep}code${sep}other.`)).toBeVisible();
+    await page.getByRole("navigation").getByRole("button", { name: "Graph" }).click();
+    await expect(page.getByRole("status").filter({ hasText: /^Showing/ })).toHaveText(/^Showing 1 note,/);
+
+    // Back to the first from the recent list: newest first, with its folder under ~.
+    await page.getByRole("button", { name: /All notes/ }).click();
+    await page.getByRole("button", { name: "Switch project" }).click();
+    const rows = menu.getByRole("listitem");
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(0)).toContainText(`~${sep}code${sep}other`);
+    await expect(rows.nth(0)).toContainText("Current");
+    await expect(rows.nth(1)).toContainText(`~${sep}code${sep}app`);
+    await rows.nth(1).getByRole("button", { name: /^app/ }).click();
+    await expect(notes.getByRole("option", { name: /puppeteer/ })).toBeVisible();
+    await expect(notes.getByRole("option", { name: /zod/ })).toHaveCount(0);
+
+    // Forget the other one: gone from the list, its folder untouched.
+    await page.getByRole("button", { name: "Switch project" }).click();
+    await menu.getByRole("button", { name: "Forget other" }).click();
+    await expect(rows).toHaveCount(1);
+    expect(existsSync(join(other, ".magpie", "notes", "npm--zod.md"))).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Switch project" })).toBeFocused();
   });
 });
 

@@ -1,10 +1,11 @@
 // Screenshots of every screen and state in dark and light, for pull requests (docs/ui.md §11). They
 // go to .scratch/screens/. Run with SCREENS=1; skipped otherwise, so CI stays fast. The journal is
 // the screens one: the example notes and a few real-looking npm notes (journal.ts).
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
+import { removeFolder } from "../../src/core/copy-folder.ts";
 import { expect, test } from "./fixtures.ts";
 import { BROKEN, BROKEN_FILE } from "./journal.ts";
 
@@ -171,6 +172,31 @@ test.describe("no project", () => {
     await page.keyboard.type("nothing-matches-this");
     await expect(page.getByText("No notes match “nothing-matches-this”. Try other words.")).toBeVisible();
     await shoot(page, "25-search-no-match-no-project");
+  });
+
+  // The project switcher (decision 0070): the Project view outside a repository, then its menu with
+  // two recent projects, one of them gone, after a wrong path.
+  test("project switcher: no project, then the menu", async ({ page, magpie }) => {
+    mkdirSync(join(magpie.home, "code", "gone", ".git"), { recursive: true });
+    await magpie.open(page);
+    await page.getByRole("radio", { name: "Project" }).click();
+    await expect(page.getByRole("heading", { name: "Open a project" })).toBeVisible();
+    await shoot(page, "27-project-switcher-no-project");
+    const field = page.getByRole("textbox", { name: "Open a folder" });
+    for (const folder of [join(magpie.home, "code", "gone"), magpie.project]) {
+      await field.fill(folder);
+      await page.getByRole("button", { name: "Open", exact: true }).click();
+      await expect(page.getByRole("button", { name: "Switch project" })).toBeVisible();
+      if (folder === magpie.project) break;
+      await page.getByRole("button", { name: "Switch project" }).click();
+    }
+    removeFolder(join(magpie.home, "code", "gone"));
+    await page.getByRole("button", { name: "Switch project" }).click();
+    await page.getByRole("textbox", { name: "Open a folder" }).fill(process.platform === "win32" ? "C:\\code\\checkout-old" : "/code/checkout-old"); // no machine's own path in a picture
+    await page.getByRole("button", { name: "Open", exact: true }).click();
+    await expect(page.getByRole("alert")).toBeVisible();
+    await expect(page.getByText("not found")).toBeVisible();
+    await shoot(page, "28-project-switcher-menu");
   });
 });
 

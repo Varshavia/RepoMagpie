@@ -98,6 +98,23 @@
 .repository p { margin: 0; overflow-wrap: anywhere; }
 .repository-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sm); font-weight: 600; }
 .repository-host, .repository-sharing { color: var(--ink-muted); font-weight: 400; }
+/* The project switcher (decision 0070): Switch project after the name, its menu on a line of its own. */
+.repository-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--xs) var(--sm); min-height: 28px; }
+.repository-head .switch-project { margin-left: auto; height: 28px; }
+.project-menu { display: flex; flex-direction: column; gap: var(--sm); flex-basis: 100%; margin: var(--xs) 0 var(--sm); padding: var(--md); border-radius: var(--r-md); background: var(--surface-1); }
+.page .project-menu { margin-top: var(--xl); }
+.project-menu:focus { outline: none; }
+.project-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.project-row { display: flex; align-items: center; gap: var(--xs); }
+.project-open { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: var(--xs) var(--sm); border: 0; border-radius: var(--r-md); background: transparent; color: var(--ink); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.project-open:hover:not(:disabled) { background: var(--surface-2); }
+.project-open:disabled { cursor: default; }
+.project-open[aria-current] { background: var(--accent-wash); }
+.project-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sm); }
+.project-name { font-weight: 600; overflow-wrap: anywhere; }
+.project-state { color: var(--ink-muted); }
+.project-path { font-family: var(--mono); font-size: 12px; color: var(--ink-muted); overflow-wrap: anywhere; }
+.project-row.missing .project-name, .project-row.missing .project-path, .project-row.missing .project-state { color: var(--ink-subtle); }
 /* Block mode (decision 0069): the label and Off / On on one line, its help and status muted under it. */
 .block-mode { margin-top: var(--xs); }
 .block-mode-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sm); }

@@ -10,7 +10,6 @@ import type { View } from "../view.ts";
 
 interface Props {
   journal: Scope;
-  hasProject: boolean;
   onJournal: (journal: Scope) => void;
   counts: Counts | null;
   tagList: TagListState; // no tags.md, or one without tags: an empty state
@@ -38,7 +37,7 @@ function Item({ icon, label, count, current, onClick, hint }: { icon: IconName; 
   );
 }
 
-export const Sidebar = memo(function Sidebar({ journal, hasProject, onJournal, counts, tagList, onCreateTagList, onEditTagList, view, onView, inert }: Props) {
+export const Sidebar = memo(function Sidebar({ journal, onJournal, counts, tagList, onCreateTagList, onEditTagList, view, onView, inert }: Props) {
   const is = (page: View["page"], value?: string) => view.page === page && (value === undefined || ("value" in view && view.value === value));
   const tags = counts?.tags ?? [];
   const [allTags, setAllTags] = useState(false); // "Show all N tags"
@@ -54,15 +53,7 @@ export const Sidebar = memo(function Sidebar({ journal, hasProject, onJournal, c
           <Icon name="user" size={14} />
           <span className="label">Personal</span>
         </button>
-        <button
-          type="button"
-          role="radio"
-          aria-checked={journal === "project"}
-          aria-label="Project"
-          disabled={!hasProject}
-          onClick={() => onJournal("project")}
-          title={hasProject ? "Project journal" : "No project journal: start repomagpie ui inside a project"}
-        >
+        <button type="button" role="radio" aria-checked={journal === "project"} aria-label="Project" onClick={() => onJournal("project")} title="Project journal">
           <Icon name="users" size={14} />
           <span className="label">Project</span>
         </button>
