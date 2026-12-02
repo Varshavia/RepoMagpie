@@ -93,16 +93,22 @@ export function sharingLine(changed: number, ahead: number | null): string {
 
 type Git = (args: string[]) => Promise<string | null>;
 
+// Before every command (decision 0070): a repository's own .git/config can name a program for git to
+// run on status and the like (core.fsmonitor), and the switcher opens repositories by path. Off here,
+// for this process's calls only; the repository's config is never written.
+export const gitArgs = (args: string[]): string[] => ["-c", "core.fsmonitor=false", ...args];
+
 // git by the absolute path PATH gives (never a bare name: Windows looks in the current folder first),
 // in the repository's root, never looking above it (a journal in .scratch/ must not read the
-// repository around it), with no prompt, no optional locks and a short timeout. null on any failure.
+// repository around it), with no prompt, no optional locks, core.fsmonitor off (gitArgs) and a short
+// timeout. null on any failure.
 function gitIn(root: string, place: Place): Git | null {
   const env = place.env as NodeJS.ProcessEnv;
   const git = onPath("git", { home: place.home, env: place.env, platform: process.platform as Platform }).find((file) => !/\.(cmd|bat)$/i.test(file));
   if (!git) return null;
   const childEnv = { ...env, GIT_CEILING_DIRECTORIES: dirname(root), GIT_TERMINAL_PROMPT: "0", GIT_OPTIONAL_LOCKS: "0" };
   return (args) => new Promise((done) => {
-    execFile(git, args, { cwd: root, env: childEnv, timeout: GIT_TIMEOUT, windowsHide: true, maxBuffer: 1 << 20 }, (error, stdout) => done(error ? null : stdout));
+    execFile(git, gitArgs(args), { cwd: root, env: childEnv, timeout: GIT_TIMEOUT, windowsHide: true, maxBuffer: 1 << 20 }, (error, stdout) => done(error ? null : stdout));
   });
 }
 
