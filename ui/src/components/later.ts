@@ -14,4 +14,5 @@ export { Palette } from "./Palette.tsx";
 export { RepositoryLine, SharedNotesOff } from "./ProjectHeader.tsx";
 export { RecallPage } from "./RecallPage.tsx";
 export { SettingsPage } from "./SettingsPage.tsx";
+export { SkippedFiles } from "./SkippedFiles.tsx";
 export { SuggestPane } from "./SuggestPane.tsx";

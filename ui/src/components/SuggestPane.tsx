@@ -16,7 +16,7 @@ interface Props {
   onItems: (items: SuggestItem[]) => void;
   selected: string | null;
   onSelect: (key: string, open: boolean) => void;
-  projectRoot: string | null; // where magpie ui was started; null outside a project
+  projectRoot: string | null; // the project open in the app (decision 0070); null outside a project
   listRef: Ref<HTMLDivElement>;
   refresh: number; // grows on live updates: suggest again
   onOpenNote: (journal: Scope, id: string) => void; // an avoid row's alternative with a note

@@ -41,6 +41,7 @@ const Settings = lazyPart(() => import("./components/later.ts").then((m) => m.Se
 const Suggest = lazyPart(() => import("./components/later.ts").then((m) => m.SuggestPane));
 const Repository = lazyPart(() => import("./components/later.ts").then((m) => m.RepositoryLine));
 const SharedNotesOff = lazyPart(() => import("./components/later.ts").then((m) => m.SharedNotesOff));
+const Skipped = lazyPart(() => import("./components/later.ts").then((m) => m.SkippedFiles));
 const PaletteDialog = lazyPart(() => import("./components/later.ts").then((m) => m.Palette));
 const KeyMap = lazyPart(() => import("./components/later.ts").then((m) => m.KeyMapDialog));
 const Tabs = lazyPart(() => import("./components/later.ts").then((m) => m.InboxTabs));
@@ -171,11 +172,24 @@ export function App() {
     return () => window.removeEventListener("focus", again);
   }, [loadTags]);
 
+  const [projectInfo, setProjectInfo] = useState<ProjectInfoJson | null>(null);
+  // Another project opened (decision 0070), in this tab or another: nothing of the old one stays. Its
+  // unsaved forms go, settings and the project's list are read again, and the live tick makes every
+  // view (search, Suggest, the graph, the repository line) ask again. A selected note or result of the
+  // old project isn't in the new lists, so the selection falls back to their first row.
+  const switched = useCallback(() => {
+    for (const key of drafts.keys()) if (key.startsWith("project ")) drafts.delete(key);
+    setProjectInfo(null);
+    loadSettings();
+    setLive((l) => ({ ...l, project: { tick: l.project.tick + 1, files: [] } }));
+  }, [drafts, loadSettings]);
+
   // Live updates (docs/ui.md §4): a note changed on disk reloads that journal's list, the open note
   // if it changed, and the search results.
   useEffect(() => {
     const events = new EventSource("/api/events");
     let lost = false;
+    events.addEventListener("project-changed", switched);
     events.addEventListener("notes-changed", (event) => {
       const { journal: scope, files } = JSON.parse((event as MessageEvent<string>).data) as { journal: Scope; files: string[] };
       loadList(scope, true);
@@ -192,14 +206,13 @@ export function App() {
       setConnection("lost");
     };
     return () => events.close();
-  }, [loadList]);
+  }, [loadList, switched]);
 
   const projectState: ProjectState = !settings?.journals.project ? "none" : settings.journals.project.exists ? "exists" : "new";
   const hasProject = projectState !== "none";
 
   // The repository and its sharing line: asked of git only while the Project view is open, when it
   // opens, when shared notes turn on, and after each change to the project journal. Never polled.
-  const [projectInfo, setProjectInfo] = useState<ProjectInfoJson | null>(null);
   const inProject = journal === "project" && hasProject;
   useEffect(() => {
     if (inProject) api.project().then(setProjectInfo, () => setProjectInfo(null));
@@ -569,8 +582,19 @@ export function App() {
     if (open) setFocus((f) => ({ key, n: f.n + 1 }));
   };
 
+  // The Project view without a project (started outside git): its lists and graph offer to open one,
+  // the repository line's part without `info`.
+  const noProject = journal === "project" && !hasProject && (list || view.page === "graph");
   let workspace;
-  if (list) {
+  if (noProject) {
+    workspace = (
+      <section className="pane page-pane">
+        <LazyFrame fallback={<PageLoading />}>
+          <Repository.Part drafts={drafts} />
+        </LazyFrame>
+      </section>
+    );
+  } else if (list) {
     workspace = (
       <>
         <section className="pane" aria-labelledby="list-title">
@@ -593,7 +617,7 @@ export function App() {
           ) : null}
           {inProject ? (
             <LazyFrame fallback={null}>
-              <Repository.Part info={projectInfo} />
+              <Repository.Part info={projectInfo} drafts={drafts} />
             </LazyFrame>
           ) : null}
           {view.page === "all" && fromTopics.plan ? (
@@ -601,7 +625,11 @@ export function App() {
               <TopicsBanner.Part plan={fromTopics.plan} busy={fromTopics.busy} onApply={fromTopics.apply} onCancel={fromTopics.cancel} />
             </LazyFrame>
           ) : null}
-          {state.status === "ready" && state.skipped.length ? <SkippedFiles skipped={state.skipped} /> : null}
+          {state.status === "ready" && state.skipped.length ? (
+            <LazyFrame fallback={null}>
+              <Skipped.Part skipped={state.skipped} />
+            </LazyFrame>
+          ) : null}
           {state.status === "loading" ? (
             <SkeletonRows label="Loading the notes" />
           ) : state.status === "error" ? (
@@ -799,7 +827,6 @@ export function App() {
       ) : null}
       <Sidebar
         journal={journal}
-        hasProject={hasProject}
         onJournal={(j) => {
           setJournal(j);
           setSelected(null);
@@ -812,7 +839,7 @@ export function App() {
         onView={go}
         inert={behind}
       />
-      <main id="main" tabIndex={-1} inert={behind} className={list || view.page === "search" || view.page === "suggest" ? "workspace" : "workspace single"} data-pane={pane} aria-label={viewTitle(view)}>
+      <main id="main" tabIndex={-1} inert={behind} className={!noProject && (list || view.page === "search" || view.page === "suggest") ? "workspace" : "workspace single"} data-pane={pane} aria-label={viewTitle(view)}>
         {workspace}
       </main>
       {/* A dialog's key opens it on the first press: until its chunk is here, the palette shows its
@@ -828,27 +855,6 @@ export function App() {
         </LazyFrame>
       ) : null}
       <Toasts toasts={toasts} />
-    </div>
-  );
-}
-
-// The files the journal left out (decision 0032): links and files over 256 KB are never read, so a
-// cloned repository can't make the app read a file elsewhere. Named here, so nothing goes missing
-// without a word.
-function SkippedFiles({ skipped }: { skipped: string[] }) {
-  return (
-    <div className="skipped-files" role="region" aria-label="Skipped files">
-      <p className="text">
-        <Icon name="warning" />
-        {` Skipped ${skipped.length} ${skipped.length === 1 ? "file" : "files"} in this journal. RepoMagpie never reads a link, or a file over 256 KB, in a journal.`}
-      </p>
-      <ul>
-        {skipped.map((problem) => (
-          <li key={problem} className="mono">
-            {visible(problem)}
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }

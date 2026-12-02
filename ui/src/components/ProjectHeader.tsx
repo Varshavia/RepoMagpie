@@ -6,29 +6,35 @@ import { write, type BlockModeJson, type ProjectInfoJson } from "../api.ts";
 import { blockModeHelp, blockModeSaved, hostLabel, pullFirstLine, turnOnLabel } from "../logic/project.ts";
 import { visible } from "../logic/text.ts";
 import { EmptyState } from "./common.tsx";
+import { OpenProject, SwitchProject, type SwitcherProps } from "./ProjectSwitcher.tsx";
 
-// The repository's name, linked to its web page when there is one, its host, and the sharing line;
-// then, once the project journal exists, the block mode switch (decision 0069), with or without git.
-export function RepositoryLine({ info }: { info: ProjectInfoJson | null }) {
+// The repository's name, linked to its web page when there is one, its host, and Switch project
+// (decision 0070), shown even while git hasn't answered or can't; then the sharing line and, once the
+// project journal exists, the block mode switch (decision 0069), with or without git. Without `info`
+// at all, there is no project: the page that opens one (App passes none, to keep its first files small).
+export function RepositoryLine({ info, ...switcher }: { info?: ProjectInfoJson | null } & SwitcherProps) {
+  if (info === undefined) return <OpenProject {...switcher} />;
   const repository = info?.repository;
-  if (!info || (!repository && info.block_mode === null)) return null;
   const name = repository ? visible(repository.name) : "";
   return (
     <div className="repository" aria-label="Repository">
-      {repository ? (
-        <p className="repository-name">
-          {repository.url ? (
-            <a href={repository.url} target="_blank" rel="noopener noreferrer">
-              {name}
-            </a>
-          ) : (
-            <span>{name}</span>
-          )}
-          <span className="repository-host">{visible(hostLabel(repository))}</span>
-        </p>
-      ) : null}
-      {repository && info.sharing ? <p className="repository-sharing">{info.sharing}</p> : null}
-      {info.block_mode === null ? null : <BlockModeSwitch on={info.block_mode} settingsError={info.settings_error} />}
+      <div className="repository-head">
+        {repository ? (
+          <p className="repository-name">
+            {repository.url ? (
+              <a href={repository.url} target="_blank" rel="noopener noreferrer">
+                {name}
+              </a>
+            ) : (
+              <span>{name}</span>
+            )}
+            <span className="repository-host">{visible(hostLabel(repository))}</span>
+          </p>
+        ) : null}
+        <SwitchProject {...switcher} />
+      </div>
+      {repository && info?.sharing ? <p className="repository-sharing">{info.sharing}</p> : null}
+      {!info || info.block_mode === null ? null : <BlockModeSwitch on={info.block_mode} settingsError={info.settings_error} />}
     </div>
   );
 }
