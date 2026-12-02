@@ -1,7 +1,7 @@
 // Where the journals are and what they hold: spec section 3, decision 0016.
 // Uses the file system; never prints. Home, environment and working directory are passed in.
 import { existsSync, lstatSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { basename, dirname, join, resolve, win32 } from "node:path";
+import { basename, dirname, isAbsolute, join, resolve, sep, win32 } from "node:path";
 import { parse as parseYaml } from "yaml";
 import type { Manifest } from "./identity.ts";
 import { readNote, YAML_LIMITS } from "./note.ts";
@@ -283,6 +283,32 @@ export function usable(folder: string, start: string, platform = process.platfor
   if (platform !== "win32" || !/^[\\/]{2}/.test(folder)) return true;
   const inside = win32.relative(start, folder); // Windows' rules, whichever system runs this
   return !inside.startsWith("..") && !win32.isAbsolute(inside) && /^[\\/]{2}/.test(start);
+}
+
+// A folder's path from outside RepoMagpie: an MCP call's `project` (decision 0034, "Limits") or the
+// app's "Open a folder" (decision 0070). An absolute path, at most FOLDER_LENGTH characters, without
+// "..", control characters or a Windows device name, not on another machine unless `cwd` is there
+// (usable), to a folder that exists. `name` starts each message. `input`: the text itself is wrong
+// (what the CLI reports with exit 2); otherwise the path names nothing usable.
+const DEVICE = /^(con|prn|aux|nul|conin\$|conout\$|com[0-9¹²³]|lpt[0-9¹²³])(\..*)?$/i;
+export function folderInput(value: unknown, cwd: string, name: string, platform = process.platform): { folder: string } | { error: string; input: boolean } {
+  const wrong = (error: string, input = true) => ({ error, input });
+  if (typeof value !== "string" || !value) return wrong(`${name} must be a folder's absolute path.`);
+  if (value.length > FOLDER_LENGTH) return wrong(`${name} is longer than ${FOLDER_LENGTH} characters.`);
+  if (/[\u0000-\u001f\u007f-\u009f]/.test(value)) return wrong(`${name} holds a control character.`);
+  if (/^[\\/]{2}[?.][\\/]/.test(value)) return wrong(`${name} can't be a device path.`);
+  // Looking connects to that machine and sends it the user's Windows sign-in hash, as the hooks know.
+  if (!usable(value, cwd, platform)) return wrong(`${name} can't be a folder on another machine.`);
+  if (!isAbsolute(value)) return wrong(`${name} must be an absolute path.`);
+  const parts = value.split(/[\\/]+/);
+  if (parts.includes("..")) return wrong(`${name} can't contain "..".`);
+  if (parts.some((part) => DEVICE.test(part.trim()))) return wrong(`${name} names a device (CON, NUL, COM1, …).`);
+  try {
+    if (!statSync(value).isDirectory()) return wrong(`${name} isn't a folder.`, false);
+  } catch {
+    return wrong(`${name} doesn't exist.`, false);
+  }
+  return { folder: value.endsWith(sep) && value.length > 1 ? value.slice(0, -1) : value };
 }
 
 export function samePath(a: string, b: string): boolean {
