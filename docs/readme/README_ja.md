@@ -2,7 +2,7 @@
 
 [English](../../README.md) · [Türkçe](README_tr.md) · [Deutsch](README_de.md) · [Español](README_es.md) · [简体中文](README_zh-CN.md) · 日本語
 
-_これは英語版 README の翻訳で、英語版より古い場合があります。正本は英語版 README です。2026-11-23 時点の英語版 README から翻訳しました。_
+_これは英語版 README の翻訳で、英語版より古い場合があります。正本は英語版 README です。2026-12-02 時点の英語版 README から翻訳しました。_
 
 <img src="../assets/logo.svg" width="96" height="96" alt="RepoMagpie のロゴ：横向きのカササギ">
 
@@ -18,81 +18,142 @@ _これは英語版 README の翻訳で、英語版より古い場合があり�
 [![CI ステータス](https://img.shields.io/github/actions/workflow/status/Varshavia/RepoMagpie/ci.yml?branch=main&style=flat-square&label=CI&logo=githubactions&logoColor=white)](https://github.com/Varshavia/RepoMagpie/actions/workflows/ci.yml?query=branch%3Amain)
 [![MIT ライセンス](https://img.shields.io/badge/licence-MIT-f4c430?style=flat-square)](../../LICENSE)
 
-[クイックスタート](#クイックスタート) · [仕組み](#仕組み) · [各エージェントに設定されるもの](#各エージェントに設定されるもの) · [Claude Code プラグイン](#claude-code-プラグイン) · [よくある質問](#よくある質問) · [ドキュメント](#ドキュメント)
-
-<code>npm install -g repomagpie</code><br>
-<code>repomagpie setup</code>
+[インストール](#インストール) · [仕組み](#仕組み) · [各エージェントに設定されるもの](#各エージェントに設定されるもの) · [チーム](#チームでメモを共有する) · [よくある質問](#よくある質問) · [ドキュメント](#ドキュメント)
 
 </div>
 
-数か月前、あなたは pdfkit を試して使うのをやめました。今日、エージェントがそれをまたインストールしようとしています。Claude Code では、RepoMagpie のフックがあなた自身のメモを示して、先にあなたに確認します：
+数か月前、あなたは pdfkit を試して使うのをやめました。今日、エージェントがそれをまたインストールしようとしています。Claude Code では、RepoMagpie のフックがあなた自身のメモを許可の確認画面に表示します：
 
 ```text
-$ npm install pdfkit
-
+npm install pdfkit
+…
 RepoMagpie: you noted to avoid pdfkit (personal journal)
 Verdict: "avoid: async streams painful; use puppeteer"
 Alternatives in your personal journal: "puppeteer" (Verdict: "default for PDF rendering")
 ~/.magpie/notes/npm--pdfkit.md
-
+…
 Do you want to proceed?
 ```
 
-- **記録する：** 試したリポジトリとツールのそれぞれについて、あなたの判断を自分の言葉で書きます。いつ使うか、いつ避けるか、代わりに何を使うかです。`repomagpie note pdfkit "avoid: async streams painful; use puppeteer"` で 1 件書けます。エージェントもタスクの終わりに一度だけ、判断をあなたの理由とともに保存するよう提案します。メモはそれぞれ、あなたが所有する Markdown ファイルです。
-- **思い出す：** エージェントはツールを選ぶ前に、スキルと MCP サーバーを通してそれらの判断を確認します。「ブラウザーテストには何がある？」とどの言語で尋ねてもよく、`repomagpie suggest` にプロジェクトに合うメモを一覧にさせることもできます。あなたが除外したものをエージェントがインストールしようとすると、フックがそれを止め、先にあなたに確認が求められます。
-- **発見する：** GitHub でキーワード、関心事、種類から新しいリポジトリを探し、あなたの見方を添えてジャーナルに追加します：`repomagpie discover` またはアプリで行えます。各結果にはそれが表示される理由が示されます。
+`…` の行は Claude Code 自身の表示で、ここでは省略しています。エージェントにも同じメモが渡され、代わりに puppeteer を提案するよう指示されます。
 
 [7 つのコーディングエージェント](#各エージェントに設定されるもの)で動作します。Claude Code、Codex CLI、Cursor、Gemini CLI などです。すべてローカルで完結します。あなたのマシン上のプレーンな Markdown ファイルで、アカウントもクラウドサーバーもありません。チームでは、同じメモをリポジトリに置いて git で共有できます（[後述](#チームでメモを共有する)）。
 
 **ステータス：** 安定版で、開発が続いています。[変更履歴](../../CHANGELOG.md)にすべてのバージョンが載っています。今後の予定は[ロードマップ](../roadmap.md)をご覧ください。
 
-## クイックスタート
+## インストール
 
-1. `repomagpie` コマンドをインストールし、コーディングエージェントに設定します：
+**Claude Code では**、プラグインがスキル、MCP サーバー、フックを 1 回でインストールします。まずマーケットプレイスを追加します：
 
-   ```bash
-   npm install -g repomagpie
-   repomagpie setup
-   ```
+```text
+/plugin marketplace add Varshavia/RepoMagpie
+```
 
-   `setup` は変更するファイルを示し、先に確認を求め、編集する各ファイルをバックアップします。`repomagpie setup --dry-run` は計画を表示するだけです（[エージェント](../agents.md)）。Claude Code では、`setup` を実行する代わりに[プラグインをインストール](#claude-code-プラグイン)することもできます。
+次にプラグインをインストールします：
 
-2. 各エージェントで何が接続されているかを確認します：
+```text
+/plugin install repomagpie@repomagpie
+```
 
-   ```bash
-   repomagpie doctor
-   ```
+**どのエージェントでも**、`repomagpie` コマンドをインストールし、コーディングエージェントに設定できます：
 
-   `doctor` は `setup` のバックアップも一覧にします。バックアップにはエージェントの機密情報が含まれることがあります（[SECURITY.md](../../SECURITY.md#what-repomagpie-reads-writes-and-sends)）。`repomagpie setup --delete-backups` で削除できます。
+```bash
+npm install -g repomagpie
+repomagpie setup
+```
 
-3. 最初のメモを書きます。GitHub の URL を指定すると、リポジトリのライセンス、トピック、エージェントスキルも取得します。`--use-when` を付けると、あとで必要なことからメモを探せます：
+`setup` は変更するファイルを示し、先に確認を求め、編集する各ファイルをバックアップします。`repomagpie setup --dry-run` は計画を表示するだけです（[エージェント](../agents.md)）。そのあと `repomagpie doctor` が、各エージェントで何が接続されているかを表示します。`setup` のバックアップも一覧にします。バックアップにはエージェントの機密情報が含まれることがあります（[SECURITY.md](../../SECURITY.md#what-repomagpie-reads-writes-and-sends)）。`repomagpie setup --delete-backups` で削除できます。
 
-   ```bash
-   repomagpie note pdfkit "avoid: async streams painful; use puppeteer" --type npm --alternative puppeteer
-   repomagpie note https://github.com/microsoft/playwright-cli "use for agent browser tests" --use-when "an agent checks a web UI"
-   ```
-
-   トークンがない場合、GitHub が許可するリクエストは 1 時間に 60 回です。上限を上げるには GitHub CLI でサインインしてください（`gh auth login`）。RepoMagpie はそのログインを使います。または `GITHUB_TOKEN` か `GH_TOKEN` を設定します。どれを使っているかは `repomagpie doctor` が表示します。
-
-   GitHub ですでにリポジトリにスターを付けていますか？ `repomagpie import --stars` でそれらを inbox に取り込めます。
+どちらも Node.js 22.12 以降が必要です。プラグインは `repomagpie` コマンドを追加しません。`repomagpie note`、`ui` などを使うには npm パッケージもインストールし、Claude Code にはどちらか一方だけを設定しておいてください（[プラグイン](#claude-code-プラグイン)）。
 
 > [!IMPORTANT]
 > RepoMagpie の入手元は、[このリポジトリ](https://github.com/Varshavia/RepoMagpie)（Claude Code プラグインのマーケットプレイスでもあります）、npm パッケージ [`repomagpie`](https://www.npmjs.com/package/repomagpie)、[skills.sh](https://skills.sh/varshavia/repomagpie) のエージェントスキルだけです。インストーラー、`.exe` などのダウンロード、ほかのパッケージ、ほかのウェブサイトはありません。RepoMagpie を名乗るそれ以外のものは、私たちのものではありません（[SECURITY.md](../../SECURITY.md#official-channels)）。
 
 ## 仕組み
 
+3 つの部分があります。あなたが記録し、エージェントが思い出し、あなたが次に試すものを発見します。
+
+### 記録する
+
+試したリポジトリとツールのそれぞれについて、あなたの判断を自分の言葉で書きます。いつ使うか、いつ避けるか、代わりに何を使うかです。メモはそれぞれ、あなたが所有する Markdown ファイルです。
+
+```bash
+repomagpie note pdfkit "avoid: async streams painful; use puppeteer" --type npm --alternative puppeteer
+repomagpie note https://github.com/microsoft/playwright-cli "use for agent browser tests" --use-when "an agent checks a web UI"
+```
+
+GitHub の URL を指定すると、リポジトリのライセンス、トピック、エージェントスキルも取得します。`--use-when` を付けると、あとで必要なことからメモを探せます。トークンがない場合、GitHub が許可するリクエストは 1 時間に 60 回です。上限を上げるには GitHub CLI でサインインしてください（`gh auth login`）。RepoMagpie はそのログインを使います。または `GITHUB_TOKEN` か `GH_TOKEN` を設定します。エージェントもタスクの終わりに一度だけ、判断をあなたの理由とともに保存するよう提案します。
+
+GitHub ですでにリポジトリにスターを付けていますか？ `repomagpie import --stars` は、何かを書き込む前に何をインポートするかを表示します：
+
+```text
+$ repomagpie import --stars
+Reading your stars from GitHub…
+Your GitHub stars: 8.
+  8 new, 0 already in your journal.
+  Top languages: Go 2, Rust 2, TypeScript 2, JavaScript 1, Markdown 1
+  Top topics: cli 5, shell 2, tui 2, typescript 2, benchmark 1
+Import all 8 of 8 new stars, starred 2026-08-30 to 2026-11-28:
+  astral-sh/uv · Rust
+  sharkdp/hyperfine · Rust
+  drizzle-team/drizzle-orm · TypeScript
+  …
+  request/request · JavaScript · archived
+Import these 8 into your personal journal's inbox? [y/N]
+```
+
+スターはそれぞれ Verdict なしで inbox に入ります。あなたが Verdict を書くまではブックマークで、recall とフックがそこから答えることはありません。`repomagpie ui` で inbox をレビューします：Verdict を書き、種類、ドメイン、タグ、評価を設定して、Ctrl+Enter を押します。
+
+![repomagpie ui の inbox レビュー：一覧の上に 4 件の Inbox タブと 3 件の Starred タブがあります。Understand-Anything の Verdict を入力中で、ai と tooling が提案されたドメインとして枠で示され、その下に選べるタグがあります](../assets/screen-inbox-review.png)
+
+### 思い出す
+
 ![RepoMagpie の仕組み：エージェントが npm install pdfkit を実行しようとしています。まずスキルまたは MCP ツールの recall が確認し、フックが最後の守りとしてインストールコマンドを確認します。どちらも ~/.magpie の個人ジャーナルと .magpie/ のプロジェクトジャーナルを読みます。あなたの Verdict「avoid: async streams painful; use puppeteer」が返され、エージェントはインストールの前にあなたに確認します。](../assets/how-it-works.svg)
 
-エージェントがツールを選ぶ前に、スキルはあなたのジャーナルを確認するよう指示します。選んでいる間は `search` または `suggest`、インストールの前は `recall` を、MCP ツールまたは `repomagpie` コマンドとして使います。まずあなたの判断が返されます。うまくいったものは提案され、メモがそのパッケージを避けるよう言っている場合、エージェントはそのメモをあなたに見せ、先に確認します。エージェントがこの手順を飛ばした場合に備えて、フックがインストールコマンドそのものを確認します。
+エージェントがツールを選ぶ前に、スキルはあなたのジャーナルを確認するよう指示します。選んでいる間は `search` または `suggest`、インストールの前は `recall` を、MCP ツールまたは `repomagpie` コマンドとして使います。うまくいったものは提案され、メモがそのパッケージを避けるよう言っている場合、エージェントはそのメモをあなたに見せ、先に確認します。エージェントがこの手順を飛ばした場合に備えて、フックがインストールコマンドそのものを確認します。同じコマンドはターミナルでも使えます：
 
-追加のモデル、API キー、テレメトリーはありません。RepoMagpie の効果は、エージェントがスキルにどれだけ従うかで決まります。フックがない場合は、インストール前の確認もそれに含まれます。
+```text
+$ repomagpie recall pdfkit
+pdfkit · npm · personal journal
+  Verdict       avoid: async streams painful; use puppeteer
+  Alternatives  puppeteer: default for PDF rendering
+  ~/.magpie/notes/npm--pdfkit.md
 
-## エージェントに聞いてみる
+$ repomagpie search "browser testing"
+1  microsoft/playwright      github  personal  Verdict: default for end-to-end tests of web apps
+2  microsoft/playwright-cli  github  personal  Verdict: use for agent browser tests
+```
+
+エージェントに聞いてみましょう：
 
 - **ブラウザテストには何がある？** エージェントはあなたのジャーナル（journal）を検索し、見つかったメモを Verdict を先頭にして答えます。
 - **このプロジェクトのデータベースのセキュリティはどうあるべき？** エージェントは security と database のドメインにあるメモのうちプロジェクトに合うもので答え、その理由を説明します。
 - **pdfkit をインストールして。** エージェントはまず recall で確認し、避けるべきというあなたのメモを代替案とともに示し、何かをインストールする前にあなたに確認します。
 - **このプロジェクトに合うツールはどれ？** `suggest` がプロジェクトのマニフェストと README を読みます。エージェントは合うメモを選び、使用中の依存関係のうち、あなたが避けるようメモしたものを挙げます。
+
+追加のモデル、API キー、テレメトリーはありません。RepoMagpie の効果は、エージェントがスキルにどれだけ従うかで決まります。フックがない場合は、インストール前の確認もそれに含まれます。
+
+![repomagpie ui の Search：「browser testing」と入力され、一致したメモが Verdict と一致した単語とともに一覧になっています。microsoft/playwright が一覧の横で開いていて、その Verdict は「default for end-to-end tests of web apps」です](../assets/screen-search.png)
+
+### 発見する
+
+GitHub でキーワード、関心事、種類から新しいリポジトリを探し、あなたの見方を添えてジャーナルに追加します：`repomagpie discover` またはアプリの Discover ページで行えます。各結果には、それが表示される理由と、あなたのジャーナルにすでにメモがあるかどうかが示されます。
+
+### ローカルアプリ
+
+`repomagpie ui` はあなたのジャーナルをブラウザで開きます。待ち受けるのは `127.0.0.1` だけです。Search（検索）は入力する前からメモを一覧にし、Import（インポート）は貼り付けたリストや GitHub のスターを受け付けます。
+
+Check a package（パッケージを確認）：インストールの前にジャーナルが何と言っているか、そして各エージェントでフックが何をするか。
+
+![repomagpie ui の Check a package：pdfkit を避けるメモについて、エージェントによってフックが先に確認するか最初の試行を止めるかが示されています。left-pad にはメモがないので、フックは何もしません](../assets/screen-check-package.png)
+
+Suggest for this project（このプロジェクトへの提案）：合うメモと、それぞれが候補である理由。
+
+![repomagpie ui の Suggest：@playwright/test という依存関係で一致した microsoft/playwright が先頭に、使用中で避けるメモのある pdfkit が最後にあり、代わりに pdf-lib と puppeteer が示されています](../assets/screen-suggest.png)
+
+ジャーナルをグラフで見られます：メモ、そのタグ、`[[links]]`、代替案を表示し、必要ならドメインごとに色分けします。メモをクリックすると、グラフの横で読んで編集できます。
+
+![repomagpie ui のグラフページ（ドメインごとに色分け）：42 件のメモ、13 個のタグ、75 本のつながり。#self-hosting、#ai-agents、#frontend など、つながりの多いものが横に一覧表示されています](../assets/screen-graph.png)
 
 ## 各エージェントに設定されるもの
 
@@ -108,25 +169,11 @@ Linux、Windows、macOS で Node.js 22.12 以降を使う場合に、`repomagpie
 | Antigravity CLI | あり | あり | あり | フックがあなたに確認します |
 | Copilot CLI | あり | あり | あり | フックが最初の試行を止め、エージェントがあなたに確認します |
 
-Claude Code では、[プラグイン](#claude-code-プラグイン)が `setup` なしで同じ MCP サーバー、スキル、フックを提供します。メモツール（note tool）は、あなたがオンにするまでオフです。Codex CLI は、新しいフックを `/hooks` で信頼したあとでないと実行しません。MCP や [Agent Skills](https://agentskills.io) に対応するほかのエージェントも、サーバーやスキルを使えます：[手動セットアップ](../setup-by-hand.md)をご覧ください。このパッケージには実行時の依存関係がなく、ASCII 以外の文字を含むパスでも動作します。
+プロジェクトの[ブロックモード](#ブロックモード)がオンのときは、フックのあるすべてのエージェントが、プロジェクトジャーナルが避けるよう言っているパッケージのインストールを毎回止めます。Claude Code では、[プラグイン](#claude-code-プラグイン)が `setup` なしで同じ MCP サーバー、スキル、フックを提供します。メモツール（note tool）は、あなたがオンにするまでオフです。Codex CLI は、新しいフックを `/hooks` で信頼したあとでないと実行しません。MCP や [Agent Skills](https://agentskills.io) に対応するほかのエージェントも、サーバーやスキルを使えます：[手動セットアップ](../setup-by-hand.md)をご覧ください。このパッケージには実行時の依存関係がなく、ASCII 以外の文字を含むパスでも動作します。
 
 ## Claude Code プラグイン
 
-Claude Code では、プラグインがスキル、MCP サーバー、フックを 1 回でインストールします。`repomagpie setup` は不要です。
-
-まずマーケットプレイスを追加します：
-
-```text
-/plugin marketplace add Varshavia/RepoMagpie
-```
-
-次にプラグインをインストールします：
-
-```text
-/plugin install repomagpie@repomagpie
-```
-
-ターミナルからは、`claude plugin marketplace add Varshavia/RepoMagpie` のあとに `claude plugin install repomagpie@repomagpie` を実行します。Claude Code は `repomagpie` パッケージを npm から、このリポジトリのマーケットプレイスが指定するバージョンで取得します。
+Claude Code では、プラグインがスキル、MCP サーバー、フックを 1 回でインストールします。`repomagpie setup` は不要です（[インストール](#インストール)）。ターミナルからは、`claude plugin marketplace add Varshavia/RepoMagpie` のあとに `claude plugin install repomagpie@repomagpie` を実行します。Claude Code は `repomagpie` パッケージを npm から、このリポジトリのマーケットプレイスが指定するバージョンで取得します。
 
 - **`PATH` に Node.js 22.12 以降が必要です。** プラグインは、フックと MCP サーバーのどちらでも `node` を名前で起動します。Claude Code を起動する場所で `node --version` を実行してください。
 - **メモツールは既定でオフです。** プラグインはメモを読みますが、`/config` で **Note tool**（プラグインの行、"Note tool · repomagpie"）をオンにして Claude Code を再起動するまで、Claude は Verdict を保存できません。オンにすると、Claude はあなたの言葉だけを保存し、Verdict を置き換えることはなく、保存のたびに確認することもありません（[意思決定 0065](../decisions/0065-the-plugin-note-tool-off-by-default.md)）。
@@ -147,41 +194,49 @@ Claude Code では、プラグインがスキル、MCP サーバー、フック�
   - GitHub の API（`api.github.com`）への読み取り専用の GET リクエスト：`repomagpie note`、`import`、アプリの Add ページに GitHub リポジトリを渡したとき、`repomagpie discover` やアプリの Discover ページで検索したとき、そしてスターをインポートしたとき（`repomagpie import --stars` またはアプリの Import ページ）です。送られるのはそのリポジトリ名、検索内容、またはスターを読み取るユーザーのログイン名と、GitHub トークンがあればそのトークンで、メモが送られることはありません。
   - `gh auth token` を 1 回：上記のいずれか、または `doctor` がトークンを必要とし、`GITHUB_TOKEN` も `GH_TOKEN` も設定されていないときです。
   - `repomagpie setup` は、あなたの承認のあとで、エージェント自身のコマンド（`claude`、`codex`、`gemini`、`code`）を実行してエントリーを追加または削除します。`setup` と `doctor` は `claude --version` を実行します。
-  - `repomagpie ui` は `127.0.0.1` でのみ待ち受け、ブラウザーを開きます。その Project ビューはローカルの `git` を実行し、fetch はしません。
+  - `repomagpie ui` は `127.0.0.1` でのみ待ち受け、ブラウザーを開きます。その Project ビューは、表示しているリポジトリでローカルの `git` を実行し、fetch はしません。
 - **決してしないこと：** テレメトリー、独自のモデルや API キー、メモの送信、パッケージのインストール、メモに書かれたコマンドの実行。
 
 ## チームでメモを共有する
 
-プロジェクトジャーナルはリポジトリ内の `.magpie/` フォルダーで、コードと一緒にコミットされます。RepoMagpie のフックと `recall` は、各メンバー自身のジャーナルと並べて、すべてのコントリビューターに対してそれを読みます。
+プロジェクトジャーナルはリポジトリ内の `.magpie/` フォルダーで、コードと一緒にコミットされます。RepoMagpie のフックと `recall` は、各メンバー自身のジャーナルと並べて、すべてのコントリビューターに対してそれを読みます。プロジェクトのメモと個人のメモが食い違うときは、プロジェクトのメモが優先されます。
 
 ```sh
 repomagpie note pdfkit "avoid: async streams painful; use puppeteer" --to project
 git add .magpie && git commit -m "Add our note on pdfkit"
 ```
 
-または、自分のメモをそこにコピーします：`repomagpie adopt pdfkit`。チームメイトのエージェントが `npm install pdfkit` を実行しようとすると、フックがまずその人に確認し、その人の `search` と `suggest` もそのメモを見つけます。リポジトリを読める人は誰でも、そのメモを読めます。
+または、自分のメモをそこにコピーします：`repomagpie adopt pdfkit`。チームメイトのエージェントが `npm install pdfkit` を実行しようとすると、フックがまずその人に確認し、その人の `search` と `suggest` もそのメモを見つけます。リポジトリを読める人は誰でも、そのメモを読めます。そのほかのこと（プルリクエストでのルールのレビュー、食い違ったときの扱い）は[チームで使う](../teams.md)（英語）にあります。
 
-`repomagpie ui` の Project ビューには、リポジトリ名と、共有メモがコミット・プッシュ済みかどうかが表示されます。
+### CI でのチェック
 
-![repomagpie ui の Project ビュー：github.com の acme/checkout と「Shared notes are committed.」の下に、プロジェクトジャーナルの 3 件のメモがあります。zod が開いていて、個人ジャーナルにもメモがあることが示されています](../assets/screen-project.png)
+`repomagpie check` は、プロジェクトジャーナルが避けるよう言っているパッケージをマニフェストが追加したときに失敗します。エージェントを必要としないので、チームメイトが手で追加したパッケージも見つけます。プルリクエストでは、`--base origin/main` がそのブランチで追加されたパッケージだけをチェックします。
 
-## ローカルアプリ
+```text
+$ repomagpie check
+pdfkit in package.json: the project journal says to avoid it. Verdict: "avoid: async streams painful; use puppeteer"
+1 package the project journal says to avoid, of 3 in the manifests.
+```
 
-`repomagpie ui` はあなたのジャーナルをブラウザで開きます。Search（検索）は入力する前からメモを一覧にし、Import（インポート）は貼り付けたリストを受け付けます。inbox のメモをレビューします：Verdict を書き、種類、ドメイン、タグ、評価を設定して、Ctrl+Enter を押します。
+この例では終了コード 1 で終わります。貼り付けて使える GitHub Actions のワークフローは[チームで使う](../teams.md#the-github-actions-workflow)にあります。
 
-![repomagpie ui の inbox レビュー：Understand-Anything の Verdict を入力中で、ai と tooling が提案されたドメインとして枠で示され、その下に選べるタグがあります](../assets/screen-inbox-review.png)
+### ブロックモード
 
-Check a package（パッケージを確認）：インストールの前にジャーナルが何と言っているか、そして各エージェントでフックが何をするか。
+既定では、プロジェクトジャーナルが避けるよう言っているパッケージをエージェントがインストールしようとすると、フックが確認します。ブロックモード（block mode）をオンにすると、確認の代わりにインストールを止めます：
 
-![repomagpie ui の Check a package：pdfkit を避けるメモについて、エージェントによってフックが先に確認するか最初の試行を止めるかが示されています。left-pad にはメモがないので、フックは何もしません](../assets/screen-check-package.png)
+```text
+$ repomagpie init --block-mode on
+Block mode is on for this project: the hook stops an agent's install of a package the project journal says to avoid, instead of asking.
+Commit .magpie/settings.json so it applies to your team.
+```
 
-Suggest for this project（このプロジェクトへの提案）：合うメモと、それぞれが候補である理由。
+インストールを止めるのはプロジェクトジャーナルの「避ける」メモだけで、個人のメモでは引き続き確認されます。あえて進めるには、自分のターミナルでインストールを実行するか、プルリクエストでメモを変更します。アプリの Project ビューにも同じスイッチがあります。
 
-![repomagpie ui の Suggest：@playwright/test という依存関係で一致した microsoft/playwright が先頭に、使用中で避けるメモのある pdfkit が最後にあり、代わりに pdf-lib と puppeteer が示されています](../assets/screen-suggest.png)
+### アプリでプロジェクトを切り替える
 
-ジャーナルをグラフで見られます：メモ、そのタグ、`[[links]]`、代替案を表示し、必要ならドメインごとに色分けします。メモをクリックすると、グラフの横で読んで編集できます。
+`repomagpie ui` の Project ビューには、リポジトリ名と、共有メモがコミット・プッシュ済みかどうかが表示されます。**Switch project** は最近使ったリポジトリを一覧にし、別のフォルダーを開くこともできます。エージェントとフックはこの切り替えに従いません。それぞれが動いているフォルダーを使います。
 
-![repomagpie ui のグラフページ（ドメインごとに色分け）：42 件のメモ、13 個のタグ、75 本のつながり。#self-hosting、#ai-agents、#frontend など、つながりの多いものが横に一覧表示されています](../assets/screen-graph.png)
+![repomagpie ui の Project ビュー：github.com の acme/checkout で、Switch project メニューが開いています。Recent projects に現在の acme/checkout と acme/storefront、フォルダーを開く入力欄があり、その下に「Shared notes are committed.」と Block mode のスイッチ、さらにプロジェクトジャーナルの 3 件のメモがあります。zod が開いていて、個人ジャーナルにもメモがあることが示されています](../assets/screen-project.png)
 
 ## ほかのツールとの比較
 
@@ -212,7 +267,7 @@ Suggest for this project（このプロジェクトへの提案）：合うメ�
 <details>
 <summary><strong>フックはインストールをブロックしますか？</strong></summary>
 
-永続的にブロックすることはなく、承認することもありません。メモがそのパッケージを避けるよう言っている場合、フックはあなたに確認するか、最初の試行を止めてエージェントがあなたに確認するようにします（[表](#各エージェントに設定されるもの)）。止めたあと 10 分間は、同じインストールが通ります。それ以外のメモや RepoMagpie のエラーで、インストールが止まることはありません。[フックの仕様](../spec.md#6-hook-contract)をご覧ください。
+インストールを承認することはありません。メモがそのパッケージを避けるよう言っている場合、フックはあなたに確認するか、最初の試行を止めてエージェントがあなたに確認するようにします（[表](#各エージェントに設定されるもの)）。止めたあと 10 分間は、同じインストールが通ります。プロジェクトは[ブロックモード](#ブロックモード)をオンにできます。その場合、プロジェクトジャーナルが避けるよう言っているパッケージのインストールを、フックはエージェントからのものすべてについて止めます。それでも必要なら、自分でインストールを実行します。それ以外のメモや RepoMagpie のエラーで、インストールが止まることはありません。[フックの仕様](../spec.md#6-hook-contract)をご覧ください。
 
 </details>
 
@@ -233,7 +288,7 @@ Suggest for this project（このプロジェクトへの提案）：合うメ�
 <details>
 <summary><strong>チームでルールを決めるのに使えますか？</strong></summary>
 
-はい。プロジェクトジャーナル（リポジトリ内の `.magpie/`）はコードと一緒にコミットされ、チームの各メンバーのエージェントは `git pull` の後にそれを読みます。プロジェクトのメモと個人のメモが食い違うときは、プロジェクトのメモが優先されます。ルールの変更はプルリクエストでレビューし、`CODEOWNERS` の 1 行でリーダーが承認するようにします。詳しくは[チームで使う](../teams.md)（英語）をご覧ください。
+はい。プロジェクトジャーナル（リポジトリ内の `.magpie/`）はコードと一緒にコミットされ、チームの各メンバーのエージェントは `git pull` の後にそれを読みます。プロジェクトのメモと個人のメモが食い違うときは、プロジェクトのメモが優先されます。ルールの変更はプルリクエストでレビューし、`CODEOWNERS` の 1 行でリーダーが承認するようにします。`repomagpie check` は「避ける」メモを CI で守らせ、[ブロックモード](#ブロックモード)はフックに確認ではなく停止をさせます。詳しくは[チームで使う](../teams.md)（英語）をご覧ください。
 
 </details>
 
@@ -248,6 +303,7 @@ Suggest for this project（このプロジェクトへの提案）：合うメ�
 
 - [Spec](../spec.md)：すべてのコマンド、フラグ、`--json` ドキュメント（`repomagpie --help` でコマンドを一覧できます）
 - [エージェント](../agents.md)：各コーディングエージェントが対応している内容と、[手動セットアップ](../setup-by-hand.md)
+- [チームで使う](../teams.md)：プロジェクトジャーナル、CI でのチェック、ブロックモード
 - [メモのスキーマ](../note-schema.md)：メモの形式
 - [ローカルアプリ](../ui.md)：画面、API、セキュリティのルール
 - [RepoMagpie を 1 週間試す](../../TESTING.md)：RepoMagpie を 1 週間使う手順と、フィードバックの送り方

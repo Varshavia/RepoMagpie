@@ -2,7 +2,7 @@
 
 [English](../../README.md) · [Türkçe](README_tr.md) · [Deutsch](README_de.md) · Español · [简体中文](README_zh-CN.md) · [日本語](README_ja.md)
 
-_Esta es una traducción del README en inglés y puede ir por detrás de él; el README en inglés es el que manda. Traducida del README en inglés del 2026-11-23._
+_Esta es una traducción del README en inglés y puede ir por detrás de él; el README en inglés es el que manda. Traducida del README en inglés del 2026-12-02._
 
 <img src="../assets/logo.svg" width="96" height="96" alt="Logo de RepoMagpie: una urraca de perfil">
 
@@ -18,81 +18,142 @@ _Esta es una traducción del README en inglés y puede ir por detrás de él; el
 [![Estado de CI](https://img.shields.io/github/actions/workflow/status/Varshavia/RepoMagpie/ci.yml?branch=main&style=flat-square&label=CI&logo=githubactions&logoColor=white)](https://github.com/Varshavia/RepoMagpie/actions/workflows/ci.yml?query=branch%3Amain)
 [![Licencia MIT](https://img.shields.io/badge/licence-MIT-f4c430?style=flat-square)](../../LICENSE)
 
-[Inicio rápido](#inicio-rápido) · [Cómo funciona](#cómo-funciona) · [Qué recibe cada agente](#qué-recibe-cada-agente) · [Plugin de Claude Code](#el-plugin-de-claude-code) · [Preguntas frecuentes](#preguntas-frecuentes) · [Documentación](#documentación)
-
-<code>npm install -g repomagpie</code><br>
-<code>repomagpie setup</code>
+[Instalación](#instalación) · [Cómo funciona](#cómo-funciona) · [Qué recibe cada agente](#qué-recibe-cada-agente) · [Equipos](#comparte-notas-con-tu-equipo) · [Preguntas frecuentes](#preguntas-frecuentes) · [Documentación](#documentación)
 
 </div>
 
-Hace meses probaste pdfkit y lo dejaste. Hoy tu agente está a punto de instalarlo otra vez, y en Claude Code el hook de RepoMagpie te pregunta primero, con tu propia nota:
+Hace meses probaste pdfkit y lo dejaste. Hoy tu agente está a punto de instalarlo otra vez. En Claude Code, el hook de RepoMagpie pone tu propia nota en la petición de permiso:
 
 ```text
-$ npm install pdfkit
-
+npm install pdfkit
+…
 RepoMagpie: you noted to avoid pdfkit (personal journal)
 Verdict: "avoid: async streams painful; use puppeteer"
 Alternatives in your personal journal: "puppeteer" (Verdict: "default for PDF rendering")
 ~/.magpie/notes/npm--pdfkit.md
-
+…
 Do you want to proceed?
 ```
 
-- **Recordar:** escribe tu veredicto, con tus propias palabras, sobre cada repo y herramienta que pruebes: cuándo usarlo, cuándo evitarlo y qué usar en su lugar. `repomagpie note pdfkit "avoid: async streams painful; use puppeteer"` escribe una nota, y tu agente ofrece, una vez al final de una tarea, guardar una decisión con tu motivo. Cada nota es un archivo Markdown que te pertenece.
-- **Consultar:** tu agente revisa esos veredictos antes de elegir una herramienta, a través del skill y del servidor MCP. Pregunta "¿qué tengo para pruebas de navegador?" en cualquier idioma, o deja que `repomagpie suggest` liste las notas que encajan con un proyecto. Si tu agente intenta instalar algo que descartaste, el hook lo detiene para que se te pregunte primero.
-- **Descubrir:** encuentra repos nuevos en GitHub por palabras, tema y tipo, y añádelos a tu diario con tu opinión: `repomagpie discover`, o la aplicación. Cada resultado dice por qué está ahí.
+Las líneas `…` son las de Claude Code, que aquí se omiten. Tu agente recibe la misma nota, con la indicación de ofrecerte puppeteer en su lugar.
 
 Funciona en [siete agentes de programación](#qué-recibe-cada-agente), entre ellos Claude Code, Codex CLI, Cursor y Gemini CLI. Todo se queda en local: archivos Markdown simples en tu equipo, sin cuenta y sin servidor en la nube. Para equipos, las mismas notas pueden vivir en el repositorio y compartirse con git ([más abajo](#comparte-notas-con-tu-equipo)).
 
 **Estado:** estable y en desarrollo activo. El [registro de cambios](../../CHANGELOG.md) lista cada versión; la [hoja de ruta](../roadmap.md) muestra lo que viene después.
 
-## Inicio rápido
+## Instalación
 
-1. Instala el comando `repomagpie` y configúralo en tus agentes de programación:
+**En Claude Code**, el plugin instala el skill, el servidor MCP y el hook en un solo paso. Primero añade el marketplace:
 
-   ```bash
-   npm install -g repomagpie
-   repomagpie setup
-   ```
+```text
+/plugin marketplace add Varshavia/RepoMagpie
+```
 
-   `setup` muestra qué archivos va a cambiar, pregunta primero y hace una copia de seguridad de cada archivo que edita; `repomagpie setup --dry-run` solo muestra el plan ([agentes](../agents.md)). En Claude Code puedes [instalar el plugin](#el-plugin-de-claude-code) en lugar de ejecutar `setup`.
+Después instala el plugin:
 
-2. Comprueba qué está conectado en cada agente:
+```text
+/plugin install repomagpie@repomagpie
+```
 
-   ```bash
-   repomagpie doctor
-   ```
+**En cualquier agente**, instala el comando `repomagpie` y configúralo en tus agentes de programación:
 
-   `doctor` también lista las copias de seguridad de `setup`, que pueden contener secretos de tus agentes ([SECURITY.md](../../SECURITY.md#what-repomagpie-reads-writes-and-sends)); `repomagpie setup --delete-backups` las borra.
+```bash
+npm install -g repomagpie
+repomagpie setup
+```
 
-3. Escribe tu primera nota. Una URL de GitHub también trae la licencia, los topics y los skills de agente del repositorio, y `--use-when` te permite encontrar la nota más tarde por lo que necesitas:
+`setup` muestra qué archivos va a cambiar, pregunta primero y hace una copia de seguridad de cada archivo que edita; `repomagpie setup --dry-run` solo muestra el plan ([agentes](../agents.md)). Después, `repomagpie doctor` muestra qué está conectado en cada agente. También lista las copias de seguridad de `setup`, que pueden contener secretos de tus agentes ([SECURITY.md](../../SECURITY.md#what-repomagpie-reads-writes-and-sends)); `repomagpie setup --delete-backups` las borra.
 
-   ```bash
-   repomagpie note pdfkit "avoid: async streams painful; use puppeteer" --type npm --alternative puppeteer
-   repomagpie note https://github.com/microsoft/playwright-cli "use for agent browser tests" --use-when "an agent checks a web UI"
-   ```
-
-   Sin token, GitHub permite 60 solicitudes por hora. Para subir el límite, inicia sesión con GitHub CLI (`gh auth login`): RepoMagpie usa esa sesión. O define `GITHUB_TOKEN` o `GH_TOKEN`. `repomagpie doctor` dice cuál usa.
-
-   ¿Ya tienes repos marcados con estrella en GitHub? `repomagpie import --stars` los trae a tu inbox.
+Los dos necesitan Node.js 22.12 o posterior. El plugin no añade el comando `repomagpie`: para `repomagpie note`, `ui` y el resto, instala también el paquete de npm, y deja configurado solo uno de los dos en Claude Code ([el plugin](#el-plugin-de-claude-code)).
 
 > [!IMPORTANT]
 > RepoMagpie solo viene de [este repositorio](https://github.com/Varshavia/RepoMagpie) (que también es el marketplace del plugin de Claude Code), del paquete de npm [`repomagpie`](https://www.npmjs.com/package/repomagpie) y del skill de agente en [skills.sh](https://skills.sh/varshavia/repomagpie). No hay instaladores, ni `.exe` ni otras descargas, ni otros paquetes ni otro sitio web: cualquier otra cosa que se llame RepoMagpie no es nuestra ([SECURITY.md](../../SECURITY.md#official-channels)).
 
 ## Cómo funciona
 
+Tres partes: tú anotas, tu agente consulta y tú descubres qué probar después.
+
+### Recordar
+
+Escribe tu veredicto, con tus propias palabras, sobre cada repo y herramienta que pruebes: cuándo usarlo, cuándo evitarlo y qué usar en su lugar. Cada nota es un archivo Markdown que te pertenece.
+
+```bash
+repomagpie note pdfkit "avoid: async streams painful; use puppeteer" --type npm --alternative puppeteer
+repomagpie note https://github.com/microsoft/playwright-cli "use for agent browser tests" --use-when "an agent checks a web UI"
+```
+
+Una URL de GitHub también trae la licencia, los topics y los skills de agente del repositorio, y `--use-when` te permite encontrar la nota más tarde por lo que necesitas. Sin token, GitHub permite 60 solicitudes por hora. Para subir el límite, inicia sesión con GitHub CLI (`gh auth login`): RepoMagpie usa esa sesión. O define `GITHUB_TOKEN` o `GH_TOKEN`. Tu agente también ofrece, una vez al final de una tarea, guardar una decisión con tu motivo.
+
+¿Ya tienes repos marcados con estrella en GitHub? `repomagpie import --stars` muestra lo que importaría antes de escribir nada:
+
+```text
+$ repomagpie import --stars
+Reading your stars from GitHub…
+Your GitHub stars: 8.
+  8 new, 0 already in your journal.
+  Top languages: Go 2, Rust 2, TypeScript 2, JavaScript 1, Markdown 1
+  Top topics: cli 5, shell 2, tui 2, typescript 2, benchmark 1
+Import all 8 of 8 new stars, starred 2026-08-30 to 2026-11-28:
+  astral-sh/uv · Rust
+  sharkdp/hyperfine · Rust
+  drizzle-team/drizzle-orm · TypeScript
+  …
+  request/request · JavaScript · archived
+Import these 8 into your personal journal's inbox? [y/N]
+```
+
+Cada estrella llega a tu inbox sin Verdict. Hasta que escribas uno, es un marcador: recall y el hook nunca responden desde ella. En `repomagpie ui`, revisa el inbox: escribe el Verdict, elige el tipo, los dominios, las etiquetas y la valoración, y pulsa Ctrl+Enter.
+
+![La revisión del inbox en repomagpie ui: sobre la lista, la pestaña Inbox con cuatro notas y la pestaña Starred con tres; se está escribiendo el Verdict de Understand-Anything, con ai y tooling marcados como dominios sugeridos, y etiquetas para elegir debajo](../assets/screen-inbox-review.png)
+
+### Consultar
+
 ![Cómo funciona RepoMagpie: tu agente está a punto de ejecutar npm install pdfkit; el skill o la herramienta MCP recall lo comprueba primero, y el hook comprueba el comando de instalación como respaldo; ambos leen tu diario personal en ~/.magpie y el diario del proyecto en .magpie/; tu Verdict, "avoid: async streams painful; use puppeteer", vuelve, y tu agente te pregunta antes de instalar.](../assets/how-it-works.svg)
 
-Antes de que tu agente elija una herramienta, el skill le dice que consulte tus diarios: `search` o `suggest` mientras elige, y `recall` antes de una instalación, como herramientas MCP o comandos `repomagpie`. Tus veredictos llegan primero. Se sugiere lo que te funcionó; cuando una nota dice que evites el paquete, tu agente te la muestra y te pregunta primero. El hook comprueba el propio comando de instalación, por si el agente se salta ese paso.
+Antes de que tu agente elija una herramienta, el skill le dice que consulte tus diarios: `search` o `suggest` mientras elige, y `recall` antes de una instalación, como herramientas MCP o comandos `repomagpie`. Se sugiere lo que te funcionó; cuando una nota dice que evites el paquete, tu agente te la muestra y te pregunta primero. El hook comprueba el propio comando de instalación, por si el agente se salta ese paso. Los mismos comandos funcionan en tu terminal:
 
-No hay ningún modelo adicional, ni clave de API, ni telemetría. RepoMagpie funciona tan bien como tu agente sigue el skill; sin hook, eso incluye la comprobación antes de una instalación.
+```text
+$ repomagpie recall pdfkit
+pdfkit · npm · personal journal
+  Verdict       avoid: async streams painful; use puppeteer
+  Alternatives  puppeteer: default for PDF rendering
+  ~/.magpie/notes/npm--pdfkit.md
 
-## Pregúntale a tu agente
+$ repomagpie search "browser testing"
+1  microsoft/playwright      github  personal  Verdict: default for end-to-end tests of web apps
+2  microsoft/playwright-cli  github  personal  Verdict: use for agent browser tests
+```
+
+Pregúntale a tu agente:
 
 - **¿Qué tengo para pruebas en el navegador?** Tu agente busca en tus diarios y responde con las notas que encuentra, con el Verdict primero.
 - **¿Cómo debería funcionar la seguridad de la base de datos en este proyecto?** Tu agente responde con tus notas de los dominios security y database que encajan con el proyecto, y dice por qué.
 - **Instala pdfkit.** Tu agente lo consulta primero, te muestra tu nota de evitarlo con sus alternativas y te pregunta antes de instalar nada.
 - **¿Cuáles de mis herramientas encajan con este proyecto?** `suggest` lee los manifiestos y el README del proyecto; tu agente elige las notas que encajan y nombra cualquier dependencia en uso que anotaste para evitar.
+
+No hay ningún modelo adicional, ni clave de API, ni telemetría. RepoMagpie funciona tan bien como tu agente sigue el skill; sin hook, eso incluye la comprobación antes de una instalación.
+
+![Search en repomagpie ui: escrito "browser testing", y las notas que coinciden listadas con sus Verdicts y las palabras que coincidieron; microsoft/playwright está abierta junto a la lista, con su Verdict "default for end-to-end tests of web apps"](../assets/screen-search.png)
+
+### Descubrir
+
+Encuentra repos nuevos en GitHub por palabras, tema y tipo, y añádelos a tu diario con tu opinión: `repomagpie discover`, o la página Discover de la aplicación. Cada resultado dice por qué está ahí, y si alguno de tus diarios ya tiene una nota sobre él.
+
+### La aplicación local
+
+`repomagpie ui` abre tus diarios en el navegador, solo en `127.0.0.1`. Search (Buscar) lista tus notas antes de que escribas, e Import (Importar) acepta una lista que pegues o tus estrellas de GitHub.
+
+Check a package (Comprobar un paquete): lo que dicen tus diarios antes de una instalación y lo que hace el hook en cada agente.
+
+![Check a package en repomagpie ui: la nota de evitar pdfkit dice que el hook pregunta primero o detiene el primer intento, según el agente; left-pad no tiene nota, así que el hook no dice nada](../assets/screen-check-package.png)
+
+Suggest for this project (Sugerencias para este proyecto): las notas que encajan y por qué cada una es candidata.
+
+![Suggest en repomagpie ui: microsoft/playwright primero, encontrado por la dependencia @playwright/test; pdfkit al final, en uso y con una nota de evitarlo, con pdf-lib y puppeteer en su lugar](../assets/screen-suggest.png)
+
+Mira un diario como un grafo: las notas, sus etiquetas, `[[links]]` y alternativas, coloreadas por dominio si quieres. Haz clic en una nota para leerla y editarla junto al grafo.
+
+![La página del grafo en repomagpie ui, coloreada por dominio: 42 notas, 13 etiquetas y 75 conexiones; las más conectadas, como #self-hosting, #ai-agents y #frontend, listadas al lado](../assets/screen-graph.png)
 
 ## Qué recibe cada agente
 
@@ -108,25 +169,11 @@ Lo que `repomagpie setup` configura en cada agente, en Linux, Windows o macOS co
 | Antigravity CLI | sí | sí | sí | el hook te pregunta |
 | Copilot CLI | sí | sí | sí | el hook detiene el primer intento; tu agente te pregunta |
 
-En Claude Code, [el plugin](#el-plugin-de-claude-code) te da el mismo servidor MCP, skill y hook sin `setup`; su herramienta de notas (note tool) está desactivada hasta que la actives. Codex CLI ejecuta un hook nuevo solo después de que confíes en él en `/hooks`. Otros agentes con MCP o [Agent Skills](https://agentskills.io) pueden usar el servidor o el skill: consulta [la configuración a mano](../setup-by-hand.md). El paquete no tiene dependencias en tiempo de ejecución, y las rutas con letras fuera de ASCII funcionan.
+Con el [modo de bloqueo](#modo-de-bloqueo) de un proyecto activado, cada agente con hook detiene siempre la instalación de un paquete que el diario del proyecto dice evitar. En Claude Code, [el plugin](#el-plugin-de-claude-code) te da el mismo servidor MCP, skill y hook sin `setup`; su herramienta de notas (note tool) está desactivada hasta que la actives. Codex CLI ejecuta un hook nuevo solo después de que confíes en él en `/hooks`. Otros agentes con MCP o [Agent Skills](https://agentskills.io) pueden usar el servidor o el skill: consulta [la configuración a mano](../setup-by-hand.md). El paquete no tiene dependencias en tiempo de ejecución, y las rutas con letras fuera de ASCII funcionan.
 
 ## El plugin de Claude Code
 
-En Claude Code, el plugin instala el skill, el servidor MCP y el hook en un solo paso, sin `repomagpie setup`.
-
-Primero añade el marketplace:
-
-```text
-/plugin marketplace add Varshavia/RepoMagpie
-```
-
-Después instala el plugin:
-
-```text
-/plugin install repomagpie@repomagpie
-```
-
-Desde una terminal: `claude plugin marketplace add Varshavia/RepoMagpie` y después `claude plugin install repomagpie@repomagpie`. Claude Code descarga el paquete `repomagpie` de npm, en la versión que indica el marketplace de este repositorio.
+En Claude Code, el plugin instala el skill, el servidor MCP y el hook en un solo paso, sin `repomagpie setup` ([instalación](#instalación)). Desde una terminal: `claude plugin marketplace add Varshavia/RepoMagpie` y después `claude plugin install repomagpie@repomagpie`. Claude Code descarga el paquete `repomagpie` de npm, en la versión que indica el marketplace de este repositorio.
 
 - **Necesita Node.js 22.12 o posterior en el `PATH`.** El plugin inicia `node` por su nombre, para el hook y para el servidor MCP. Ejecuta `node --version` donde inicias Claude Code.
 - **La herramienta de notas está desactivada por defecto.** El plugin lee tus notas, pero Claude no puede guardar un Verdict hasta que actives **Note tool** en `/config` (la fila del plugin, "Note tool · repomagpie") y reinicies Claude Code. Entonces Claude guarda solo tus palabras, nunca reemplaza un Verdict y no pregunta antes de cada guardado ([decisión 0065](../decisions/0065-the-plugin-note-tool-off-by-default.md)).
@@ -147,41 +194,49 @@ Lo mismo para el plugin que para la instalación con npm. [SECURITY.md](../../SE
   - La API de GitHub (`api.github.com`), con solicitudes GET de solo lectura: cuando das un repositorio de GitHub a `repomagpie note`, a `import` o a la página Add de la aplicación, cuando buscas con `repomagpie discover` o con la página Discover de la aplicación, y cuando importas tus estrellas (`repomagpie import --stars` o la página Import de la aplicación). Envían el nombre de ese repositorio, tu búsqueda o el usuario cuyas estrellas lees, y tu token de GitHub si lo hay, nunca tus notas.
   - `gh auth token`, una vez, cuando uno de ellos, o `doctor`, necesita un token y no está definido ni `GITHUB_TOKEN` ni `GH_TOKEN`.
   - `repomagpie setup` ejecuta los comandos propios de tus agentes (`claude`, `codex`, `gemini`, `code`) para añadir o quitar sus entradas, después de tu sí. `setup` y `doctor` ejecutan `claude --version`.
-  - `repomagpie ui` escucha solo en `127.0.0.1` y abre tu navegador. Su vista Project ejecuta tu `git` local, sin fetch.
+  - `repomagpie ui` escucha solo en `127.0.0.1` y abre tu navegador. Su vista Project ejecuta tu `git` local en el repositorio que muestra, sin fetch.
 - **Nunca:** telemetría, un modelo o una clave de API propios, enviar tus notas, instalar un paquete ni ejecutar un comando encontrado en una nota.
 
 ## Comparte notas con tu equipo
 
-Un diario del proyecto es una carpeta `.magpie/` en el repositorio, que se hace commit junto con el código. El hook de RepoMagpie y `recall` la leen para cada colaborador, junto al diario propio de cada persona.
+Un diario del proyecto es una carpeta `.magpie/` en el repositorio, que se hace commit junto con el código. El hook de RepoMagpie y `recall` la leen para cada colaborador, junto al diario propio de cada persona. Cuando una nota del proyecto y una nota personal no coinciden, manda la del proyecto.
 
 ```sh
 repomagpie note pdfkit "avoid: async streams painful; use puppeteer" --to project
 git add .magpie && git commit -m "Add our note on pdfkit"
 ```
 
-O copia ahí una de tus notas: `repomagpie adopt pdfkit`. Cuando el agente de un compañero está a punto de ejecutar `npm install pdfkit`, el hook le pregunta primero, y su `search` y su `suggest` también encuentran la nota. Cualquiera que pueda leer el repositorio puede leer sus notas.
+O copia ahí una de tus notas: `repomagpie adopt pdfkit`. Cuando el agente de un compañero está a punto de ejecutar `npm install pdfkit`, el hook le pregunta primero, y su `search` y su `suggest` también encuentran la nota. Cualquiera que pueda leer el repositorio puede leer sus notas. [Trabajar en equipo](../teams.md) (en inglés) tiene el resto: revisar las reglas en pull requests y qué pasa cuando hay un conflicto.
 
-En `repomagpie ui`, la vista Project nombra el repositorio y dice si sus notas compartidas tienen commit y push.
+### Una comprobación en CI
 
-![La vista Project en repomagpie ui: acme/checkout en github.com y "Shared notes are committed." sobre las tres notas del diario del proyecto; zod está abierta y dice que tu diario personal también tiene una nota sobre ella](../assets/screen-project.png)
+`repomagpie check` falla cuando los manifiestos añaden un paquete que el diario del proyecto dice evitar. No necesita ningún agente, así que también detecta un paquete que alguien del equipo añadió a mano. En un pull request, `--base origin/main` comprueba solo los paquetes que añade la rama.
 
-## La aplicación local
+```text
+$ repomagpie check
+pdfkit in package.json: the project journal says to avoid it. Verdict: "avoid: async streams painful; use puppeteer"
+1 package the project journal says to avoid, of 3 in the manifests.
+```
 
-`repomagpie ui` abre tus diarios en el navegador. Search (Buscar) lista tus notas antes de que escribas, e Import (Importar) acepta una lista que pegues. Revisa una nota del inbox: escribe el Verdict, elige el tipo, los dominios, las etiquetas y la valoración, y pulsa Ctrl+Enter.
+Aquí termina con el código de salida 1. [Trabajar en equipo](../teams.md#the-github-actions-workflow) tiene un workflow de GitHub Actions para pegar.
 
-![La revisión del inbox en repomagpie ui: se está escribiendo el Verdict de Understand-Anything, con ai y tooling marcados como dominios sugeridos, y etiquetas para elegir debajo](../assets/screen-inbox-review.png)
+### Modo de bloqueo
 
-Check a package (Comprobar un paquete): lo que dicen tus diarios antes de una instalación y lo que hace el hook en cada agente.
+Por defecto, el hook pregunta antes de que un agente instale un paquete que el diario del proyecto dice evitar. Con el modo de bloqueo (block mode) activado, detiene la instalación:
 
-![Check a package en repomagpie ui: la nota de evitar pdfkit dice que el hook pregunta primero o detiene el primer intento, según el agente; left-pad no tiene nota, así que el hook no dice nada](../assets/screen-check-package.png)
+```text
+$ repomagpie init --block-mode on
+Block mode is on for this project: the hook stops an agent's install of a package the project journal says to avoid, instead of asking.
+Commit .magpie/settings.json so it applies to your team.
+```
 
-Suggest for this project (Sugerencias para este proyecto): las notas que encajan y por qué cada una es candidata.
+Solo las notas de evitar del diario del proyecto detienen una instalación; las tuyas personales siguen preguntando. Para seguir adelante a propósito, ejecuta tú la instalación en una terminal, o cambia la nota en un pull request. La vista Project de la aplicación tiene el mismo interruptor.
 
-![Suggest en repomagpie ui: microsoft/playwright primero, encontrado por la dependencia @playwright/test; pdfkit al final, en uso y con una nota de evitarlo, con pdf-lib y puppeteer en su lugar](../assets/screen-suggest.png)
+### Cambiar de proyecto en la aplicación
 
-Mira un diario como un grafo: las notas, sus etiquetas, `[[links]]` y alternativas, coloreadas por dominio si quieres. Haz clic en una nota para leerla y editarla junto al grafo.
+En `repomagpie ui`, la vista Project nombra el repositorio y dice si sus notas compartidas tienen commit y push. **Switch project** lista los repositorios que usaste hace poco y abre otra carpeta. Los agentes y los hooks no siguen el cambio: usan la carpeta en la que se ejecutan.
 
-![La página del grafo en repomagpie ui, coloreada por dominio: 42 notas, 13 etiquetas y 75 conexiones; las más conectadas, como #self-hosting, #ai-agents y #frontend, listadas al lado](../assets/screen-graph.png)
+![La vista Project en repomagpie ui: acme/checkout en github.com, con el menú Switch project abierto: acme/checkout, el actual, y acme/storefront en Recent projects, y un campo para abrir una carpeta; debajo, "Shared notes are committed." y el interruptor Block mode, y después las tres notas del diario del proyecto; zod está abierta y dice que tu diario personal también tiene una nota sobre ella](../assets/screen-project.png)
 
 ## En qué se diferencia
 
@@ -212,7 +267,7 @@ No tiene un modelo propio: sus comandos comparan nombres y palabras, y no llaman
 <details>
 <summary><strong>¿El hook bloquea instalaciones?</strong></summary>
 
-Nunca de forma definitiva, y nunca aprueba ninguna. Cuando una nota dice que evites el paquete, el hook te pregunta, o detiene el primer intento para que tu agente te pregunte ([la tabla](#qué-recibe-cada-agente)); después de una detención, la misma instalación pasa durante 10 minutos. Ninguna otra nota, ni un error en RepoMagpie, detiene nunca una instalación. Consulta el [contrato del hook](../spec.md#6-hook-contract).
+Nunca aprueba ninguna. Cuando una nota dice que evites el paquete, el hook te pregunta, o detiene el primer intento para que tu agente te pregunte ([la tabla](#qué-recibe-cada-agente)); después de una detención, la misma instalación pasa durante 10 minutos. Un proyecto puede activar el [modo de bloqueo](#modo-de-bloqueo): entonces el hook detiene cada instalación hecha por un agente de un paquete que el diario del proyecto dice evitar, y si lo quieres, ejecutas tú la instalación. Ninguna otra nota, ni un error en RepoMagpie, detiene nunca una instalación. Consulta el [contrato del hook](../spec.md#6-hook-contract).
 
 </details>
 
@@ -233,7 +288,7 @@ Ejecuta `repomagpie setup --remove`. Solo quita las entradas MCP, los hooks y la
 <details>
 <summary><strong>¿Puede un equipo acordar reglas con él?</strong></summary>
 
-Sí. El diario del proyecto, `.magpie/` en el repositorio, se hace commit junto con el código, y el agente de cada persona del equipo lo lee después de `git pull`. Cuando una nota del proyecto y una nota personal no coinciden, manda la del proyecto. Revisen los cambios de reglas en pull requests y dejen que los responsables los aprueben con una línea en `CODEOWNERS`. Consulta [trabajar en equipo](../teams.md) (en inglés).
+Sí. El diario del proyecto, `.magpie/` en el repositorio, se hace commit junto con el código, y el agente de cada persona del equipo lo lee después de `git pull`. Cuando una nota del proyecto y una nota personal no coinciden, manda la del proyecto. Revisen los cambios de reglas en pull requests y dejen que los responsables los aprueben con una línea en `CODEOWNERS`. `repomagpie check` hace cumplir las notas de evitar en CI, y el [modo de bloqueo](#modo-de-bloqueo) hace que el hook detenga en lugar de preguntar. Consulta [trabajar en equipo](../teams.md) (en inglés).
 
 </details>
 
@@ -248,6 +303,7 @@ Cada nota es un archivo Markdown con frontmatter YAML, en `~/.magpie/notes/` o e
 
 - [Spec](../spec.md): cada comando, cada flag y cada documento `--json` (`repomagpie --help` lista los comandos)
 - [Agentes](../agents.md): lo que admite cada agente de programación, y [la configuración a mano](../setup-by-hand.md)
+- [Trabajar en equipo](../teams.md): el diario del proyecto, la comprobación en CI y el modo de bloqueo
 - [Esquema de notas](../note-schema.md): el formato de una nota
 - [La aplicación local](../ui.md): pantallas, API y reglas de seguridad
 - [Probar RepoMagpie durante una semana](../../TESTING.md): los pasos para una semana con RepoMagpie y cómo enviar comentarios

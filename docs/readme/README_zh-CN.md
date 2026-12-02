@@ -2,7 +2,7 @@
 
 [English](../../README.md) · [Türkçe](README_tr.md) · [Deutsch](README_de.md) · [Español](README_es.md) · 简体中文 · [日本語](README_ja.md)
 
-_本文是英文 README 的翻译，可能落后于英文版；以英文 README 为准。译自 2026-11-23 的英文 README。_
+_本文是英文 README 的翻译，可能落后于英文版；以英文 README 为准。译自 2026-12-02 的英文 README。_
 
 <img src="../assets/logo.svg" width="96" height="96" alt="RepoMagpie 标志：一只侧身的喜鹊">
 
@@ -18,81 +18,142 @@ _本文是英文 README 的翻译，可能落后于英文版；以英文 README 
 [![CI 状态](https://img.shields.io/github/actions/workflow/status/Varshavia/RepoMagpie/ci.yml?branch=main&style=flat-square&label=CI&logo=githubactions&logoColor=white)](https://github.com/Varshavia/RepoMagpie/actions/workflows/ci.yml?query=branch%3Amain)
 [![MIT 许可证](https://img.shields.io/badge/licence-MIT-f4c430?style=flat-square)](../../LICENSE)
 
-[快速开始](#快速开始) · [工作原理](#工作原理) · [每个智能体得到什么](#每个智能体得到什么) · [Claude Code 插件](#claude-code-插件) · [常见问题](#常见问题) · [文档](#文档)
-
-<code>npm install -g repomagpie</code><br>
-<code>repomagpie setup</code>
+[安装](#安装) · [工作原理](#工作原理) · [每个智能体得到什么](#每个智能体得到什么) · [团队](#与团队共享笔记) · [常见问题](#常见问题) · [文档](#文档)
 
 </div>
 
-几个月前你试过 pdfkit，后来放弃了。今天你的智能体又要安装它，而在 Claude Code 中，RepoMagpie 的 hook（钩子）会带着你自己的笔记先问你：
+几个月前你试过 pdfkit，后来放弃了。今天你的智能体又要安装它。在 Claude Code 中，RepoMagpie 的 hook（钩子）会把你自己的笔记放进权限确认提示里：
 
 ```text
-$ npm install pdfkit
-
+npm install pdfkit
+…
 RepoMagpie: you noted to avoid pdfkit (personal journal)
 Verdict: "avoid: async streams painful; use puppeteer"
 Alternatives in your personal journal: "puppeteer" (Verdict: "default for PDF rendering")
 ~/.magpie/notes/npm--pdfkit.md
-
+…
 Do you want to proceed?
 ```
 
-- **记录：** 用你自己的话，为你试过的每个仓库和工具写下结论：什么时候用，什么时候避免，以及用什么代替。`repomagpie note pdfkit "avoid: async streams painful; use puppeteer"` 会写下一条笔记；你的智能体也会在一个任务结束时提出一次，把决定连同你的理由一起保存。每条笔记都是归你所有的 Markdown 文件。
-- **查阅：** 你的智能体在选用工具之前，会通过 skill 和 MCP 服务器查看这些结论。用任何语言问"我有什么可以用来做浏览器测试？"，或者让 `repomagpie suggest` 列出适合某个项目的笔记。如果你的智能体要安装你已排除的东西，hook 会拦下它，让你先被询问。
-- **发现：** 按关键词、关注点和类型在 GitHub 上寻找新仓库，并附上你的看法，把它们加入你的笔记库：使用 `repomagpie discover` 或应用。每个结果都会说明它为什么出现。
+`…` 行是 Claude Code 自己的内容，这里省略了。你的智能体也会收到同一条笔记，并被告知改为推荐 puppeteer。
 
 它可用于[七个编程智能体](#每个智能体得到什么)，包括 Claude Code、Codex CLI、Cursor 和 Gemini CLI。一切都留在本地：你机器上的纯 Markdown 文件，无需账号，没有云端服务器。对于团队，同样的笔记可以放在仓库中，通过 git 共享（[见下文](#与团队共享笔记)）。
 
 **状态：** 稳定版，仍在积极开发中。[更新日志](../../CHANGELOG.md)列出每个版本；[路线图](../roadmap.md)展示接下来的计划。
 
-## 快速开始
+## 安装
 
-1. 安装 `repomagpie` 命令，并在你的编程智能体中完成设置：
+**在 Claude Code 中**，插件一步就能安装 skill、MCP 服务器和 hook。先添加插件市场（marketplace）：
 
-   ```bash
-   npm install -g repomagpie
-   repomagpie setup
-   ```
+```text
+/plugin marketplace add Varshavia/RepoMagpie
+```
 
-   `setup` 会显示它将修改哪些文件，先征求你的同意，并备份它编辑的每个文件；`repomagpie setup --dry-run` 只显示计划（[智能体](../agents.md)）。在 Claude Code 中，你可以[安装插件](#claude-code-插件)来代替运行 `setup`。
+然后安装插件：
 
-2. 检查每个智能体中已接入了什么：
+```text
+/plugin install repomagpie@repomagpie
+```
 
-   ```bash
-   repomagpie doctor
-   ```
+**在任何智能体中**，安装 `repomagpie` 命令，并在你的编程智能体中完成设置：
 
-   `doctor` 还会列出 `setup` 的备份，这些备份可能包含你的智能体的机密信息（[SECURITY.md](../../SECURITY.md#what-repomagpie-reads-writes-and-sends)）；`repomagpie setup --delete-backups` 会删除它们。
+```bash
+npm install -g repomagpie
+repomagpie setup
+```
 
-3. 写下你的第一条笔记。GitHub URL 还会获取仓库的许可证、topics 和智能体 skill，`--use-when` 让你以后能按需求找到这条笔记：
+`setup` 会显示它将修改哪些文件，先征求你的同意，并备份它编辑的每个文件；`repomagpie setup --dry-run` 只显示计划（[智能体](../agents.md)）。之后，`repomagpie doctor` 会显示每个智能体中已接入了什么。它还会列出 `setup` 的备份，这些备份可能包含你的智能体的机密信息（[SECURITY.md](../../SECURITY.md#what-repomagpie-reads-writes-and-sends)）；`repomagpie setup --delete-backups` 会删除它们。
 
-   ```bash
-   repomagpie note pdfkit "avoid: async streams painful; use puppeteer" --type npm --alternative puppeteer
-   repomagpie note https://github.com/microsoft/playwright-cli "use for agent browser tests" --use-when "an agent checks a web UI"
-   ```
-
-   没有 token 时，GitHub 每小时允许 60 次请求。要提高限额，请用 GitHub CLI 登录（`gh auth login`）：RepoMagpie 会使用它的登录状态。也可以设置 `GITHUB_TOKEN` 或 `GH_TOKEN`。`repomagpie doctor` 会告诉你它用的是哪一个。
-
-   在 GitHub 上已经给仓库加过星标？`repomagpie import --stars` 会把它们带进你的 inbox。
+两种方式都需要 Node.js 22.12 或更高版本。插件不会添加 `repomagpie` 命令：要使用 `repomagpie note`、`ui` 等命令，也请安装 npm 包，并在 Claude Code 中只保留其中一种设置（[插件](#claude-code-插件)）。
 
 > [!IMPORTANT]
 > RepoMagpie 只来自[这个仓库](https://github.com/Varshavia/RepoMagpie)（它也是 Claude Code 插件的插件市场）、npm 包 [`repomagpie`](https://www.npmjs.com/package/repomagpie) 和 [skills.sh](https://skills.sh/varshavia/repomagpie) 上的智能体 skill。没有安装程序，没有 `.exe` 或其他下载，没有其他包，也没有其他网站：任何其他自称 RepoMagpie 的东西都不是我们的（[SECURITY.md](../../SECURITY.md#official-channels)）。
 
 ## 工作原理
 
+三个部分：你来记录，智能体来查阅，你再去发现接下来要试的东西。
+
+### 记录
+
+用你自己的话，为你试过的每个仓库和工具写下结论：什么时候用，什么时候避免，以及用什么代替。每条笔记都是归你所有的 Markdown 文件。
+
+```bash
+repomagpie note pdfkit "avoid: async streams painful; use puppeteer" --type npm --alternative puppeteer
+repomagpie note https://github.com/microsoft/playwright-cli "use for agent browser tests" --use-when "an agent checks a web UI"
+```
+
+GitHub URL 还会获取仓库的许可证、topics 和智能体 skill，`--use-when` 让你以后能按需求找到这条笔记。没有 token 时，GitHub 每小时允许 60 次请求。要提高限额，请用 GitHub CLI 登录（`gh auth login`）：RepoMagpie 会使用它的登录状态。也可以设置 `GITHUB_TOKEN` 或 `GH_TOKEN`。你的智能体也会在一个任务结束时提出一次，把决定连同你的理由一起保存。
+
+在 GitHub 上已经给仓库加过星标？`repomagpie import --stars` 在写入任何内容之前会先显示它要导入什么：
+
+```text
+$ repomagpie import --stars
+Reading your stars from GitHub…
+Your GitHub stars: 8.
+  8 new, 0 already in your journal.
+  Top languages: Go 2, Rust 2, TypeScript 2, JavaScript 1, Markdown 1
+  Top topics: cli 5, shell 2, tui 2, typescript 2, benchmark 1
+Import all 8 of 8 new stars, starred 2026-08-30 to 2026-11-28:
+  astral-sh/uv · Rust
+  sharkdp/hyperfine · Rust
+  drizzle-team/drizzle-orm · TypeScript
+  …
+  request/request · JavaScript · archived
+Import these 8 into your personal journal's inbox? [y/N]
+```
+
+每个星标都会不带 Verdict 地进入你的 inbox。在你写下 Verdict 之前，它只是书签：recall 和 hook 从不根据它回答。在 `repomagpie ui` 中审阅 inbox：写下 Verdict，设置类型、领域、标签和评分，然后按 Ctrl+Enter。
+
+![repomagpie ui 中的 inbox 审阅：列表上方是有四条笔记的 Inbox 标签页和有三条笔记的 Starred 标签页；正在为 Understand-Anything 输入 Verdict，ai 和 tooling 被框出作为建议的领域，下方是可选的标签](../assets/screen-inbox-review.png)
+
+### 查阅
+
 ![RepoMagpie 的工作原理：你的智能体要运行 npm install pdfkit；skill 或 MCP 工具 recall 先检查，hook 作为兜底检查安装命令；两者都读取 ~/.magpie 中的个人笔记库和 .magpie/ 中的项目笔记库；你的 Verdict "avoid: async streams painful; use puppeteer" 被返回，你的智能体在安装前询问你。](../assets/how-it-works.svg)
 
-在你的智能体选用工具之前，skill 会让它查看你的笔记库：挑选时用 `search` 或 `suggest`，安装前用 `recall`，可以作为 MCP 工具，也可以作为 `repomagpie` 命令。你的结论会最先返回。对你有用的会被推荐；当一条笔记说要避免这个包时，你的智能体会把它展示给你并先询问你。hook 会检查安装命令本身，以防智能体跳过这一步。
+在你的智能体选用工具之前，skill 会让它查看你的笔记库：挑选时用 `search` 或 `suggest`，安装前用 `recall`，可以作为 MCP 工具，也可以作为 `repomagpie` 命令。对你有用的会被推荐；当一条笔记说要避免这个包时，你的智能体会把它展示给你并先询问你。hook 会检查安装命令本身，以防智能体跳过这一步。同样的命令也能在你的终端中使用：
 
-没有额外的模型，没有 API 密钥，也没有遥测。RepoMagpie 的效果取决于你的智能体遵循 skill 的程度；没有 hook 时，安装前的检查也是如此。
+```text
+$ repomagpie recall pdfkit
+pdfkit · npm · personal journal
+  Verdict       avoid: async streams painful; use puppeteer
+  Alternatives  puppeteer: default for PDF rendering
+  ~/.magpie/notes/npm--pdfkit.md
 
-## 问问你的智能体
+$ repomagpie search "browser testing"
+1  microsoft/playwright      github  personal  Verdict: default for end-to-end tests of web apps
+2  microsoft/playwright-cli  github  personal  Verdict: use for agent browser tests
+```
+
+问问你的智能体：
 
 - **我有什么可以用来做浏览器测试？** 你的智能体会搜索你的笔记库（journal），用找到的笔记回答，Verdict 在前。
 - **这个项目中的数据库安全应该怎么做？** 你的智能体会用你在 security 和 database 领域中适合这个项目的笔记来回答，并说明原因。
 - **安装 pdfkit。** 你的智能体会先查一下它，展示你那条要避免它的笔记及其替代方案，并在安装任何东西之前询问你。
 - **我的哪些工具适合这个项目？** `suggest` 读取项目的清单文件和 README；你的智能体挑选合适的笔记，并指出项目中正在使用、而你记录过要避免的依赖。
+
+没有额外的模型，没有 API 密钥，也没有遥测。RepoMagpie 的效果取决于你的智能体遵循 skill 的程度；没有 hook 时，安装前的检查也是如此。
+
+![repomagpie ui 中的 Search：输入了 "browser testing"，匹配的笔记连同各自的 Verdict 和匹配到的词一起列出；microsoft/playwright 在列表旁打开，其 Verdict 为 "default for end-to-end tests of web apps"](../assets/screen-search.png)
+
+### 发现
+
+按关键词、关注点和类型在 GitHub 上寻找新仓库，并附上你的看法，把它们加入你的笔记库：使用 `repomagpie discover` 或应用的 Discover 页面。每个结果都会说明它为什么出现，以及你的笔记库中是否已有关于它的笔记。
+
+### 本地应用
+
+`repomagpie ui` 在浏览器中打开你的笔记库，只监听 `127.0.0.1`。Search（搜索）在你输入之前就列出你的笔记，Import（导入）接受你粘贴的列表或你的 GitHub 星标。
+
+Check a package（检查一个包）：安装前你的笔记库怎么说，以及 hook 在每个智能体中会做什么。
+
+![repomagpie ui 中的 Check a package：pdfkit 的避免笔记说明 hook 会根据智能体先询问或拦下第一次尝试；left-pad 没有笔记，所以 hook 保持沉默](../assets/screen-check-package.png)
+
+Suggest for this project（为这个项目推荐）：适合的笔记，以及每条为什么是候选。
+
+![repomagpie ui 中的 Suggest：microsoft/playwright 排在第一，通过依赖 @playwright/test 匹配；pdfkit 排在最后，标为正在使用且有避免笔记，并给出 pdf-lib 和 puppeteer 作为替代](../assets/screen-suggest.png)
+
+以图的形式查看笔记库：笔记、它们的标签、`[[links]]` 和替代方案，可以按领域着色。点击一条笔记，就能在图旁边阅读和编辑它。
+
+![repomagpie ui 中按领域着色的图页面：42 条笔记、13 个标签和 75 个连接；旁边列出连接最多的项，例如 #self-hosting、#ai-agents 和 #frontend](../assets/screen-graph.png)
 
 ## 每个智能体得到什么
 
@@ -108,25 +169,11 @@ Do you want to proceed?
 | Antigravity CLI | 是 | 是 | 是 | hook 询问你 |
 | Copilot CLI | 是 | 是 | 是 | hook 拦下第一次尝试；你的智能体询问你 |
 
-在 Claude Code 中，[插件](#claude-code-插件)无需 `setup` 就能提供同样的 MCP 服务器、skill 和 hook；它的笔记工具（note tool）在你打开之前保持关闭。Codex CLI 只有在你于 `/hooks` 中信任新的 hook 之后才会运行它。其他支持 MCP 或 [Agent Skills](https://agentskills.io) 的智能体可以使用服务器或 skill：参见[手动设置](../setup-by-hand.md)。这个包没有运行时依赖，包含非 ASCII 字母的路径也能正常工作。
+当一个项目打开了[拦截模式](#拦截模式)，每个有 hook 的智能体每次都会拦下项目笔记库说要避免的包的安装。在 Claude Code 中，[插件](#claude-code-插件)无需 `setup` 就能提供同样的 MCP 服务器、skill 和 hook；它的笔记工具（note tool）在你打开之前保持关闭。Codex CLI 只有在你于 `/hooks` 中信任新的 hook 之后才会运行它。其他支持 MCP 或 [Agent Skills](https://agentskills.io) 的智能体可以使用服务器或 skill：参见[手动设置](../setup-by-hand.md)。这个包没有运行时依赖，包含非 ASCII 字母的路径也能正常工作。
 
 ## Claude Code 插件
 
-在 Claude Code 中，插件一步就能安装 skill、MCP 服务器和 hook，不需要 `repomagpie setup`。
-
-先添加插件市场（marketplace）：
-
-```text
-/plugin marketplace add Varshavia/RepoMagpie
-```
-
-然后安装插件：
-
-```text
-/plugin install repomagpie@repomagpie
-```
-
-在终端中：先运行 `claude plugin marketplace add Varshavia/RepoMagpie`，再运行 `claude plugin install repomagpie@repomagpie`。Claude Code 会从 npm 获取 `repomagpie` 包，版本以这个仓库的插件市场所列的为准。
+在 Claude Code 中，插件一步就能安装 skill、MCP 服务器和 hook，不需要 `repomagpie setup`（[安装](#安装)）。在终端中：先运行 `claude plugin marketplace add Varshavia/RepoMagpie`，再运行 `claude plugin install repomagpie@repomagpie`。Claude Code 会从 npm 获取 `repomagpie` 包，版本以这个仓库的插件市场所列的为准。
 
 - **它需要 `PATH` 中有 Node.js 22.12 或更高版本。** 插件按名称启动 `node`，hook 和 MCP 服务器都是如此。请在你启动 Claude Code 的地方运行 `node --version`。
 - **笔记工具默认关闭。** 插件会读取你的笔记，但在你于 `/config` 中打开 **Note tool**（插件那一行，"Note tool · repomagpie"）并重启 Claude Code 之前，Claude 无法保存 Verdict。打开之后，Claude 只保存你自己的话，从不替换已有的 Verdict，也不会在每次保存前询问（[决策 0065](../decisions/0065-the-plugin-note-tool-off-by-default.md)）。
@@ -147,41 +194,49 @@ Do you want to proceed?
   - GitHub 的 API（`api.github.com`），只使用只读的 GET 请求：当你把一个 GitHub 仓库交给 `repomagpie note`、`import` 或应用的 Add 页面时，当你用 `repomagpie discover` 或应用的 Discover 页面搜索时，以及当你导入星标时（`repomagpie import --stars` 或应用的 Import 页面）。它们发送该仓库的名称、你的搜索内容或你读取其星标的用户名，如果有 GitHub token 也会发送，但从不发送你的笔记。
   - `gh auth token`，只运行一次：当上述操作之一或 `doctor` 需要 token，而 `GITHUB_TOKEN` 和 `GH_TOKEN` 都没有设置时。
   - `repomagpie setup` 在你同意之后，运行你的智能体自己的命令（`claude`、`codex`、`gemini`、`code`）来添加或移除它的条目。`setup` 和 `doctor` 会运行 `claude --version`。
-  - `repomagpie ui` 只监听 `127.0.0.1`，并打开你的浏览器。它的 Project 视图运行你本地的 `git`，不做 fetch。
+  - `repomagpie ui` 只监听 `127.0.0.1`，并打开你的浏览器。它的 Project 视图在所显示的仓库中运行你本地的 `git`，不做 fetch。
 - **从不：** 遥测、自带的模型或 API 密钥、发送你的笔记、安装包，或者运行笔记中出现的命令。
 
 ## 与团队共享笔记
 
-项目笔记库是仓库中的一个 `.magpie/` 文件夹，与代码一起提交。RepoMagpie 的 hook 和 `recall` 会为每位贡献者读取它，同时读取每个人自己的笔记库。
+项目笔记库是仓库中的一个 `.magpie/` 文件夹，与代码一起提交。RepoMagpie 的 hook 和 `recall` 会为每位贡献者读取它，同时读取每个人自己的笔记库。项目笔记与个人笔记冲突时，以项目笔记为准。
 
 ```sh
 repomagpie note pdfkit "avoid: async streams painful; use puppeteer" --to project
 git add .magpie && git commit -m "Add our note on pdfkit"
 ```
 
-或者把你自己的某条笔记复制过去：`repomagpie adopt pdfkit`。当队友的智能体要运行 `npm install pdfkit` 时，hook 会先询问他们，他们的 `search` 和 `suggest` 也能找到这条笔记。任何能读取这个仓库的人都能读取其中的笔记。
+或者把你自己的某条笔记复制过去：`repomagpie adopt pdfkit`。当队友的智能体要运行 `npm install pdfkit` 时，hook 会先询问他们，他们的 `search` 和 `suggest` 也能找到这条笔记。任何能读取这个仓库的人都能读取其中的笔记。其余内容见[团队协作](../teams.md)（英文）：在 pull request 中审查规则，以及出现冲突时会怎样。
 
-在 `repomagpie ui` 中，Project 视图会显示仓库名称，并说明共享笔记是否已提交并推送。
+### CI 检查
 
-![repomagpie ui 中的 Project 视图：github.com 上的 acme/checkout 和 "Shared notes are committed."，下方是项目笔记库的三条笔记；zod 已打开，并提示你的个人笔记库中也有关于它的笔记](../assets/screen-project.png)
+当清单文件添加了项目笔记库说要避免的包时，`repomagpie check` 会失败。它不需要任何智能体，所以也能发现队友手动添加的包。在 pull request 中，`--base origin/main` 只检查该分支新增的包。
 
-## 本地应用
+```text
+$ repomagpie check
+pdfkit in package.json: the project journal says to avoid it. Verdict: "avoid: async streams painful; use puppeteer"
+1 package the project journal says to avoid, of 3 in the manifests.
+```
 
-`repomagpie ui` 在浏览器中打开你的笔记库。Search（搜索）在你输入之前就列出你的笔记，Import（导入）接受你粘贴的列表。审阅 inbox 中的一条笔记：写下 Verdict，设置类型、领域、标签和评分，然后按 Ctrl+Enter。
+这里它以退出码 1 结束。[团队协作](../teams.md#the-github-actions-workflow)中有一个可以直接粘贴的 GitHub Actions 工作流。
 
-![repomagpie ui 中的 inbox 审阅：正在为 Understand-Anything 输入 Verdict，ai 和 tooling 被框出作为建议的领域，下方是可选的标签](../assets/screen-inbox-review.png)
+### 拦截模式
 
-Check a package（检查一个包）：安装前你的笔记库怎么说，以及 hook 在每个智能体中会做什么。
+默认情况下，在智能体安装项目笔记库说要避免的包之前，hook 会询问。打开拦截模式（block mode）后，它会直接拦下这次安装：
 
-![repomagpie ui 中的 Check a package：pdfkit 的避免笔记说明 hook 会根据智能体先询问或拦下第一次尝试；left-pad 没有笔记，所以 hook 保持沉默](../assets/screen-check-package.png)
+```text
+$ repomagpie init --block-mode on
+Block mode is on for this project: the hook stops an agent's install of a package the project journal says to avoid, instead of asking.
+Commit .magpie/settings.json so it applies to your team.
+```
 
-Suggest for this project（为这个项目推荐）：适合的笔记，以及每条为什么是候选。
+只有项目笔记库中的避免笔记会拦下安装；你的个人笔记仍然只是询问。如果确实要继续，请在终端中自己运行安装命令，或者在 pull request 中修改这条笔记。应用的 Project 视图中也有同样的开关。
 
-![repomagpie ui 中的 Suggest：microsoft/playwright 排在第一，通过依赖 @playwright/test 匹配；pdfkit 排在最后，标为正在使用且有避免笔记，并给出 pdf-lib 和 puppeteer 作为替代](../assets/screen-suggest.png)
+### 在应用中切换项目
 
-以图的形式查看笔记库：笔记、它们的标签、`[[links]]` 和替代方案，可以按领域着色。点击一条笔记，就能在图旁边阅读和编辑它。
+在 `repomagpie ui` 中，Project 视图会显示仓库名称，并说明共享笔记是否已提交并推送。**Switch project** 列出你最近用过的仓库，也能打开另一个文件夹。智能体和 hook 不会跟随这个切换：它们使用自己运行所在的文件夹。
 
-![repomagpie ui 中按领域着色的图页面：42 条笔记、13 个标签和 75 个连接；旁边列出连接最多的项，例如 #self-hosting、#ai-agents 和 #frontend](../assets/screen-graph.png)
+![repomagpie ui 中的 Project 视图：github.com 上的 acme/checkout，Switch project 菜单已打开：Recent projects 下是当前的 acme/checkout 和 acme/storefront，以及一个用来打开文件夹的输入框；下方是 "Shared notes are committed." 和 Block mode 开关，再往下是项目笔记库的三条笔记；zod 已打开，并提示你的个人笔记库中也有关于它的笔记](../assets/screen-project.png)
 
 ## 与同类工具对比
 
@@ -212,7 +267,7 @@ Suggest for this project（为这个项目推荐）：适合的笔记，以及�
 <details>
 <summary><strong>hook 会阻止安装吗？</strong></summary>
 
-从不永久阻止，也从不批准安装。当一条笔记说要避免这个包时，hook 会询问你，或者拦下第一次尝试，让你的智能体来询问你（[见表格](#每个智能体得到什么)）；拦下之后，同样的安装在 10 分钟内可以通过。其他任何笔记，或者 RepoMagpie 自身的错误，都不会拦下安装。参见 [hook 约定](../spec.md#6-hook-contract)。
+它从不批准安装。当一条笔记说要避免这个包时，hook 会询问你，或者拦下第一次尝试，让你的智能体来询问你（[见表格](#每个智能体得到什么)）；拦下之后，同样的安装在 10 分钟内可以通过。一个项目可以打开[拦截模式](#拦截模式)：这时，对于项目笔记库说要避免的包，hook 会拦下每一次由智能体发起的安装；如果你确实需要，就自己运行安装命令。其他任何笔记，或者 RepoMagpie 自身的错误，都不会拦下安装。参见 [hook 约定](../spec.md#6-hook-contract)。
 
 </details>
 
@@ -233,7 +288,7 @@ Suggest for this project（为这个项目推荐）：适合的笔记，以及�
 <details>
 <summary><strong>团队可以用它约定规则吗？</strong></summary>
 
-可以。项目笔记库，即仓库中的 `.magpie/`，与代码一起提交；每位团队成员的智能体在 `git pull` 之后都会读取它。项目笔记与个人笔记冲突时，以项目笔记为准。在 pull request 中审查规则的修改，并用 `CODEOWNERS` 中的一行让负责人来批准。参见[团队协作](../teams.md)（英文）。
+可以。项目笔记库，即仓库中的 `.magpie/`，与代码一起提交；每位团队成员的智能体在 `git pull` 之后都会读取它。项目笔记与个人笔记冲突时，以项目笔记为准。在 pull request 中审查规则的修改，并用 `CODEOWNERS` 中的一行让负责人来批准。`repomagpie check` 在 CI 中执行避免笔记，[拦截模式](#拦截模式)让 hook 直接拦下而不是询问。参见[团队协作](../teams.md)（英文）。
 
 </details>
 
@@ -248,6 +303,7 @@ Suggest for this project（为这个项目推荐）：适合的笔记，以及�
 
 - [Spec](../spec.md)：每个命令、参数和 `--json` 文档（`repomagpie --help` 列出所有命令）
 - [智能体](../agents.md)：每个编程智能体支持什么，以及[手动设置](../setup-by-hand.md)
+- [团队协作](../teams.md)：项目笔记库、CI 检查和拦截模式
 - [笔记格式](../note-schema.md)：笔记的格式
 - [本地应用](../ui.md)：界面、API 和安全规则
 - [试用 RepoMagpie 一周](../../TESTING.md)：使用 RepoMagpie 一周的步骤，以及如何发送反馈
