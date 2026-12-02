@@ -27,9 +27,10 @@ import type { PackageType } from "../core/identity.ts";
 import { KINDS } from "../core/note.ts";
 import type { Outcome } from "../core/outcome.ts";
 import { runRecall } from "../core/recall.ts";
+import { currentProject, forgetProject, nameProject, openProject, projectsDocument, recordProject } from "../core/recent-projects.ts";
 import { projectInfo } from "../core/repository.ts";
 import { blockModeState, setBlockMode, type ProjectJson } from "../core/block-mode.ts";
-import { importFailure, runImport, runNote, type Context } from "../core/save.ts";
+import { importFailure, locateJournal, runImport, runNote, type Context } from "../core/save.ts";
 import { runSearch, searchForAgent } from "../core/search.ts";
 import { DEFAULT_LIMIT, emptyStars, MAX_PAGES, runStars, type StarList, type StarSelection } from "../core/stars.ts";
 import { runSuggest, suggestForAgent } from "../core/suggest.ts";
@@ -66,12 +67,39 @@ const optionalTags = (value: unknown): string[] | undefined | null =>
   value === undefined || value === null ? undefined : Array.isArray(value) && value.every((tag) => typeof tag === "string" && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(tag)) ? value : null;
 
 // The endpoints by path, then method. `open` opens a file in the default app (POST /api/open).
-export function endpoints(context: Context, open: (path: string) => Promise<void>): Record<string, Record<string, Handler>> {
+// `switched` runs after the app opened another project: the server watches its journal instead.
+export function endpoints(context: Context, open: (path: string) => Promise<void>, switched: () => void = () => {}): Record<string, Record<string, Handler>> {
   let searching: Promise<unknown> = Promise.resolve();
   let stars: { user: string | null; list: StarList } | null = null; // the starred list read last, for the import that follows
+  const personal = () => locateJournal("personal", context).path; // where the recent projects are kept
   return {
     "/api/settings": {
       GET: () => ({ status: 200, document: settingsDocument(context) }),
+    },
+
+    // The project switcher (decision 0070): the recent projects, and opening one. A switch changes
+    // the folder every endpoint reads, as if repomagpie ui had been started in the repository's root.
+    "/api/projects": {
+      GET: () => ({ status: 200, document: projectsDocument(context) }),
+    },
+    "/api/projects/open": {
+      POST: ({ body }) => {
+        const opened = openProject(body.path, context);
+        if ("error" in opened) return { status: opened.status, document: { ...projectsDocument(context), error: opened.error } };
+        context.cwd = opened.root;
+        context.projectFlag = undefined;
+        recordProject(personal(), opened.root, context.cwd);
+        switched();
+        return { status: 200, document: projectsDocument(context) };
+      },
+    },
+    // "Forget": the entry leaves the list; the folder is never touched.
+    "/api/projects/forget": {
+      POST: ({ body }) => {
+        if (typeof body.path !== "string" || !body.path || body.path.length > 4096) return bad(projectsDocument(context), "path must be a project's folder, as the list gives it.");
+        forgetProject(personal(), body.path, context.cwd);
+        return { status: 200, document: projectsDocument(context) };
+      },
     },
 
     // "Turn on shared notes": .magpie/ at the git root, as note --to project creates it.
@@ -81,8 +109,14 @@ export function endpoints(context: Context, open: (path: string) => Promise<void
 
     // The Project view's repository and sharing line: local git, asked only when that view opens;
     // then block mode, from the project journal's settings.json (decision 0069).
+    // The name and host git gave are kept in the project's recent entry, for the switcher's list.
     "/api/project": {
-      GET: async () => ({ status: 200, document: { ...(await projectInfo(context)), ...blockModeState(context) } satisfies ProjectJson }),
+      GET: async () => {
+        const info = await projectInfo(context);
+        const root = currentProject(context);
+        if (info.repository && root) nameProject(personal(), root, context.cwd, info.repository);
+        return { status: 200, document: { ...info, ...blockModeState(context) } satisfies ProjectJson };
+      },
     },
 
     // The Project view's block mode switch: block_mode in settings.json, like init --block-mode.

@@ -9,6 +9,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import type { AddressInfo } from "node:net";
 import { extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { currentProject, recordProject } from "../core/recent-projects.ts";
 import { locateJournal } from "../core/save.ts";
 import type { Context } from "../core/save.ts";
 import { endpoints } from "./api.ts";
@@ -57,8 +58,24 @@ export async function startServer(options: ServerOptions): Promise<UiServer> {
   const [token, session, write] = [secret(), secret(), secret()];
   let used = false; // the opening URL's token, once exchanged
   const assets = loadAssets(options.assets ?? DEFAULT_ASSETS);
-  const api = endpoints(options.context, options.open);
   const streams = new Set<ServerResponse>();
+  const broadcast = (event: string, data: unknown) => {
+    for (const stream of streams) stream.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+  };
+  // Live updates: each journal's notes/ folder, also when it doesn't exist yet. The project's
+  // watcher follows the project switcher (decision 0070): the old one stops, the new one starts,
+  // and every open tab is told, so none goes on showing or writing to the project it left.
+  const notify = (scope: Watched["scope"], files: string[]) => broadcast("notes-changed", { journal: scope, files });
+  const watchProject = () => {
+    const project = locateJournal("project", options.context);
+    return project.error ? () => {} : watchJournals([{ scope: "project", path: project.path }], notify, options.live);
+  };
+  let stopProject = () => {};
+  const api = endpoints(options.context, options.open, () => {
+    stopProject();
+    stopProject = watchProject();
+    broadcast("project-changed", { current: currentProject(options.context) });
+  });
   let port = 0;
 
   const cookieName = () => `magpie_${port}`;
@@ -165,14 +182,12 @@ export async function startServer(options: ServerOptions): Promise<UiServer> {
   const address = server.address() as AddressInfo;
   port = address.port;
 
-  // Live updates: both journals' notes/ folders, also when they don't exist yet.
-  const watched: Watched[] = [{ scope: "personal", path: locateJournal("personal", options.context).path }];
-  const project = locateJournal("project", options.context);
-  if (!project.error) watched.push({ scope: "project", path: project.path });
-  const stopWatching = watchJournals(watched, (scope, files) => {
-    const event = `event: notes-changed\ndata: ${JSON.stringify({ journal: scope, files })}\n\n`;
-    for (const stream of streams) stream.write(event);
-  }, options.live);
+  const personal = locateJournal("personal", options.context).path;
+  const stopPersonal = watchJournals([{ scope: "personal", path: personal }], notify, options.live);
+  stopProject = watchProject();
+  // The repository it starts in counts as used, for the switcher's recent list.
+  const started = currentProject(options.context);
+  if (started) recordProject(personal, started, options.context.cwd);
   const keepAlive = setInterval(() => {
     for (const stream of streams) stream.write(": keep-alive\n\n");
   }, options.live?.keepAliveMs ?? 30_000);
@@ -186,7 +201,8 @@ export async function startServer(options: ServerOptions): Promise<UiServer> {
     writeToken: write,
     url: `http://${HOST}:${port}/?token=${token}`,
     close: () => {
-      stopWatching();
+      stopPersonal();
+      stopProject();
       clearInterval(keepAlive);
       for (const stream of streams) stream.end();
       return new Promise((resolve) => {
