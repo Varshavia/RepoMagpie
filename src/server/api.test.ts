@@ -8,7 +8,7 @@ import { removeFolder } from "../core/copy-folder.ts";
 import { graphDocument, noteDocument, noteListDocument, settingsDocument, tagListDocument } from "../core/documents.ts";
 import { noteVersion } from "../core/edit.ts";
 import { STARTER_TAGS } from "../core/journals.ts";
-import { fakeFetch, recorded, type Call } from "../core/fixtures/fake-fetch.ts";
+import { fakeFetch, recorded, recordedHub, type Call } from "../core/fixtures/fake-fetch.ts";
 import { fakeStars, starredItems } from "../core/fixtures/fake-stars.ts";
 import { readNote } from "../core/note.ts";
 import type { StarsJson } from "../core/stars.ts";
@@ -373,6 +373,19 @@ test("POST /api/note/preview returns the Note preview document and writes nothin
   assert.equal(readFileSync(join(box.journal, "tags.md"), "utf8"), "- `pdf`\n- `testing`\n");
   assert.equal((await http.write("POST", "/api/note/preview", { target: "https://github.com/nobody/nothing", to: "personal" })).status, 422);
   assert.equal((await http.write("POST", "/api/note/preview", { target: "not a name" })).status, 400);
+});
+
+test("Add with a Hugging Face URL: the preview has the Hub's data and writes nothing; save writes the note (decision 0073)", async (t) => {
+  const { http, box } = await start(t, { fetch: fakeFetch(recordedHub()) });
+  const preview = parsed(await http.write("POST", "/api/note/preview", { target: "https://huggingface.co/datasets/stanfordnlp/imdb", to: "personal" }));
+  assert.equal(preview.status, 200);
+  const doc = preview.document as { id: string; name: string; url: string; license: string; kind: string; what_it_does: string; path: string };
+  assert.deepEqual([doc.id, doc.name, doc.url, doc.license, doc.kind, doc.what_it_does], ["pkg:huggingface/stanfordnlp/imdb?type=dataset", "stanfordnlp/imdb", "https://huggingface.co/datasets/stanfordnlp/imdb", "unknown", "other", "Large Movie Review Dataset."]);
+  assert.equal(existsSync(doc.path), false);
+  const saved = parsed(await http.write("POST", "/api/note", { target: "openai-community/gpt2", type: "huggingface", text: "fine for tests", to: "personal" }));
+  assert.equal(saved.status, 200);
+  assert.equal(readNote(readFileSync(box.note("huggingface--openai-community--gpt2.md"), "utf8")).frontmatter.task, "text-generation");
+  assert.equal((await http.write("POST", "/api/note", { target: "x/y", type: "huggingface-space", to: "personal" })).status, 400);
 });
 
 test("GET /api/project returns core's project info, then block mode", async (t) => {

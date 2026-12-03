@@ -1,0 +1,76 @@
+{
+  "recorded": "2026-12-03",
+  "note": "GET responses from huggingface.co, trimmed to the fields magpie reads; the cards are cut to their first lines. /api/models/gpt2 answers with the canonical id, as the Hub does. Llama-3.1-8B is gated: its card isn't here, so it answers 404, as a card that can't be read does.",
+  "responses": {
+    "/api/models/openai-community/gpt2": {
+      "id": "openai-community/gpt2",
+      "author": "openai-community",
+      "sha": "607a30d783dfa663caf39e06633721c8d4cfcd7e",
+      "lastModified": "2024-02-19T10:57:45.000Z",
+      "private": false,
+      "gated": false,
+      "disabled": false,
+      "downloads": 30598102,
+      "likes": 3774,
+      "library_name": "transformers",
+      "pipeline_tag": "text-generation",
+      "tags": ["transformers", "pytorch", "tf", "jax", "tflite", "rust", "onnx", "safetensors", "gpt2", "text-generation", "exbert", "en", "doi:10.57967/hf/0039", "license:mit", "text-generation-inference", "endpoints_compatible", "deploy:azure", "region:us"],
+      "cardData": { "language": "en", "tags": ["exbert"], "license": "mit" }
+    },
+    "/api/models/gpt2": {
+      "id": "openai-community/gpt2",
+      "author": "openai-community",
+      "sha": "607a30d783dfa663caf39e06633721c8d4cfcd7e",
+      "lastModified": "2024-02-19T10:57:45.000Z",
+      "private": false,
+      "gated": false,
+      "downloads": 30598102,
+      "likes": 3774,
+      "pipeline_tag": "text-generation",
+      "tags": ["transformers", "pytorch", "gpt2", "text-generation", "en", "license:mit", "region:us"],
+      "cardData": { "language": "en", "license": "mit" }
+    },
+    "/openai-community/gpt2/resolve/607a30d783dfa663caf39e06633721c8d4cfcd7e/README.md": "---\nlanguage: en\ntags:\n- exbert\n\nlicense: mit\n---\n\n\n# GPT-2\n\nTest the whole generation capabilities here: https://transformer.huggingface.co/doc/gpt2-large\n\nPretrained model on English language using a causal language modeling (CLM) objective. It was introduced in [this paper](https://d4mucfpksywv.cloudfront.net/better-language-models/language_models_are_unsupervised_multitask_learners.pdf) and first released at [this page](https://openai.com/blog/better-language-models/).\n",
+    "/api/models/meta-llama/Llama-3.1-8B": {
+      "id": "meta-llama/Llama-3.1-8B",
+      "author": "meta-llama",
+      "sha": "d04e592bb4f6aa9cfee91e2e20afa771667e1d4b",
+      "lastModified": "2024-10-16T22:00:37.000Z",
+      "private": false,
+      "gated": "manual",
+      "disabled": false,
+      "downloads": 398329,
+      "likes": 2905,
+      "library_name": "transformers",
+      "pipeline_tag": "text-generation",
+      "tags": ["transformers", "safetensors", "llama", "text-generation", "facebook", "meta", "pytorch", "llama-3", "en", "de", "fr", "arxiv:2204.05149", "license:llama3.1", "text-generation-inference", "endpoints_compatible", "region:us"],
+      "cardData": { "language": ["en", "de", "fr"], "license": "llama3.1", "pipeline_tag": "text-generation" }
+    },
+    "/api/models/meta-llama/llama-3.1-8b": {
+      "id": "meta-llama/Llama-3.1-8B",
+      "author": "meta-llama",
+      "sha": "d04e592bb4f6aa9cfee91e2e20afa771667e1d4b",
+      "lastModified": "2024-10-16T22:00:37.000Z",
+      "gated": "manual",
+      "downloads": 398329,
+      "likes": 2905,
+      "pipeline_tag": "text-generation",
+      "tags": ["transformers", "llama", "text-generation", "en", "license:llama3.1"],
+      "cardData": { "language": ["en"], "license": "llama3.1" }
+    },
+    "/api/datasets/stanfordnlp/imdb": {
+      "id": "stanfordnlp/imdb",
+      "author": "stanfordnlp",
+      "sha": "e6281661ce1c48d982bc483cf8a173c1bbeb5d31",
+      "lastModified": "2024-01-04T12:09:45.000Z",
+      "private": false,
+      "gated": false,
+      "disabled": false,
+      "downloads": 154570,
+      "likes": 550,
+      "tags": ["task_categories:text-classification", "task_ids:sentiment-classification", "annotations_creators:expert-generated", "language_creators:expert-generated", "multilinguality:monolingual", "source_datasets:original", "language:en", "license:other", "size_categories:100K<n<1M", "format:parquet", "modality:text", "library:datasets", "library:pandas", "library:polars", "library:mlcroissant", "region:us"],
+      "cardData": { "language": ["en"], "license": ["other"], "task_categories": ["text-classification"], "task_ids": ["sentiment-classification"], "pretty_name": "IMDB" }
+    },
+    "/datasets/stanfordnlp/imdb/resolve/e6281661ce1c48d982bc483cf8a173c1bbeb5d31/README.md": "---\nlanguage:\n- en\nlicense:\n- other\ntask_categories:\n- text-classification\npretty_name: IMDB\n---\n\n# Dataset Card for \"imdb\"\n\n## Table of Contents\n- [Dataset Description](#dataset-description)\n\n## Dataset Description\n\n- **Homepage:** [http://ai.stanford.edu/~amaas/data/sentiment/](http://ai.stanford.edu/~amaas/data/sentiment/)\n\n### Dataset Summary\n\nLarge Movie Review Dataset. This is a dataset for binary sentiment classification containing substantially more data than previous benchmark datasets.\n"
+  }
+}

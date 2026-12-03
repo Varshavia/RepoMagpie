@@ -3,17 +3,19 @@
 // (note-cache.ts), so a lookup reads one file instead of every note. Never prints.
 import { join } from "node:path";
 import { PackageURL } from "packageurl-js";
-import { manifestTypes, normalizePackage, type PackageType } from "./identity.ts";
+import { manifestTypes, normalizePackage, resolveTarget, type PackageType, type SubjectType } from "./identity.ts";
 import { findManifests, findProjectJournal, homeJournal, resolvePersonalJournal, samePath, type Env, type Place } from "./journals.ts";
 import { sectionItems, starredOf, type Note } from "./note.ts";
 import { isRecord, isTextOrNull, isTexts, noteEntries, noteSignature } from "./note-cache.ts";
+import { subjectType } from "./subject-type.ts";
 import { CAPS, clean, forAgent } from "./text.ts";
 import { alternativeLinks, targetResolver, type FoundLink, type Resolution } from "./wikilinks.ts";
 
 export const RECALL_CACHE = "recall-index.json";
 // 2: entries carry alternatives; 3: nested and unterminated comments stripped; 4: one entry per note
-// file, by its name (noteEntries); 5: starred (decision 0068)
-const CACHE_VERSION = 5;
+// file, by its name (noteEntries); 5: starred (decision 0068); 6: a Hugging Face dataset's key is
+// huggingface-dataset (decision 0073)
+const CACHE_VERSION = 6;
 
 type ListName = "use_when" | "avoid_when";
 
@@ -22,7 +24,7 @@ export interface RecallEntry {
   file: string;
   id: string;
   name: string;
-  keys: [string, string][]; // [PURL type, name with namespace] for the id and every package
+  keys: [string, string][]; // [type, name with namespace] for the id and every package; the type as subjectType gives it
   verdict: string; // "" when empty
   avoidWhen: string[];
   useWhen: string[];
@@ -114,12 +116,8 @@ function entryOf(note: Note, file: string): RecallEntry | null {
   if (typeof fm.id !== "string") return null; // a note without a readable id can't match
   const packages = Array.isArray(fm.packages) ? fm.packages.filter((p): p is string => typeof p === "string") : [];
   const keys = [fm.id, ...packages].flatMap((purl) => {
-    try {
-      const p = PackageURL.fromString(purl);
-      return [[p.type, p.namespace ? `${p.namespace}/${p.name}` : p.name] as [string, string]];
-    } catch {
-      return [];
-    }
+    const key = keyOf(purl);
+    return key ? [key] : [];
   });
   const section = (name: string) => note.sections.find((s) => s.name === name);
   return {
@@ -141,15 +139,29 @@ function entryOf(note: Note, file: string): RecallEntry | null {
 const exactName = (type: string, name: string) => (type === "pypi" ? name.toLowerCase().replace(/[-_.]+/g, "-") : type === "cargo" ? name : name.toLowerCase());
 const looseName = (name: string) => name.toLowerCase().replace(/[-_.]+/g, "-");
 
-// The packages a query may mean: a PURL's own type, or the query under each of `types`.
-function candidates(query: string, types: PackageType[]): { type: string; name: string }[] {
-  if (query.trim().startsWith("pkg:")) {
-    try {
-      const p = PackageURL.fromString(query.trim());
-      return [{ type: p.type, name: p.namespace ? `${p.namespace}/${p.name}` : p.name }];
-    } catch {
-      return [];
-    }
+// A PURL as recall compares it: [type, name with namespace], a Hugging Face dataset's type being
+// huggingface-dataset (decision 0073); null when it isn't a PURL.
+function keyOf(purl: string): [string, string] | null {
+  try {
+    const p = PackageURL.fromString(purl);
+    return [subjectType(purl) || p.type, p.namespace ? `${p.namespace}/${p.name}` : p.name];
+  } catch {
+    return null;
+  }
+}
+
+// The packages a query may mean: a PURL's own type, a Hugging Face URL's model or dataset, or the
+// query under each of `types`.
+function candidates(query: string, types: SubjectType[]): { type: string; name: string }[] {
+  const text = query.trim();
+  if (text.startsWith("pkg:")) {
+    const key = keyOf(text);
+    return key ? [{ type: key[0], name: key[1] }] : [];
+  }
+  if (/^https?:\/\//i.test(text)) {
+    const resolved = resolveTarget(text);
+    const key = resolved.kind === "ok" ? keyOf(resolved.purl) : null;
+    return key ? [{ type: key[0], name: key[1] }] : [];
   }
   return types.map((type) => ({ type, name: normalizePackage(query, type) })).filter((c) => c.name);
 }
@@ -158,13 +170,13 @@ function candidates(query: string, types: PackageType[]): { type: string; name: 
 // project first; name-only matches only when no journal has an exact one. A starred note without a
 // Verdict is never a match: a star isn't a decision (decision 0068). `withStarred` matches them too,
 // for delete, which finds a note to remove, not a decision.
-export function recall(sources: RecallSource[], query: string, types: PackageType[], withStarred = false): RecallMatch[] {
+export function recall(sources: RecallSource[], query: string, types: SubjectType[], withStarred = false): RecallMatch[] {
   return matching(sources, query, types, withStarred ? null : false).map(({ source, entry, confidence }) => match(query, source, entry, confidence, sources));
 }
 
 // The starred notes without a Verdict that would match the query: recall's "You starred this on
 // GitHub; no note yet." Matched by the same rules as recall.
-export function recallStarred(sources: RecallSource[], query: string, types: PackageType[]): StarredMatch[] {
+export function recallStarred(sources: RecallSource[], query: string, types: SubjectType[]): StarredMatch[] {
   return matching(sources, query, types, true).map(({ source, entry }) => ({ query, id: entry.id, journal: source.scope, path: join(source.path, "notes", entry.file) }));
 }
 
@@ -176,7 +188,7 @@ export interface StarredMatch {
 }
 
 // `starred`: only starred notes (true), only the others (false), or both (null).
-function matching(sources: RecallSource[], query: string, types: PackageType[], starred: boolean | null): { source: RecallSource; entry: RecallEntry; confidence: RecallMatch["confidence"] }[] {
+function matching(sources: RecallSource[], query: string, types: SubjectType[], starred: boolean | null): { source: RecallSource; entry: RecallEntry; confidence: RecallMatch["confidence"] }[] {
   const wanted = candidates(query, types);
   const kinds = new Set(wanted.map((c) => c.type));
   const ordered = [...sources].sort((a, b) => (a.scope === b.scope ? 0 : a.scope === "project" ? -1 : 1));
@@ -321,7 +333,7 @@ export const alternativeForAgent = (alternative: Alternative): Alternative => fo
 
 // magpie recall <package...>. A bare name's type: `type`, else the nearest manifest; unsettled
 // means every type (spec §2).
-export function runRecall(queries: string[], type: PackageType | undefined, place: Place): RecallRun {
+export function runRecall(queries: string[], type: SubjectType | undefined, place: Place): RecallRun {
   const fromManifests = manifestTypes(findManifests(place.cwd));
   const types = type ? [type] : fromManifests.length ? fromManifests : ALL_TYPES;
   const { sources, warnings } = openRecallSources(place);

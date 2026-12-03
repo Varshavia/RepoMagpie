@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, parse } from "node:path";
-import { fakeFetch, recorded, type Call } from "../core/fixtures/fake-fetch.ts";
+import { fakeFetch, recorded, recordedHub, type Call } from "../core/fixtures/fake-fetch.ts";
 import type { Fetch } from "../core/github.ts";
 import { STARTER_TAGS } from "../core/journals.ts";
 import { readNote, validate } from "../core/note.ts";
@@ -822,4 +822,108 @@ test("styling, the old name of frontend (decision 0055): --domain takes it and w
   assert.equal(readFileSync(box.note("npm--pdfkit.md"), "utf8"), old);
   const search = await magpie(box, ["search", "pdfkit", "--domain", "styling", "--json"]);
   assert.deepEqual((JSON.parse(search.out) as { results: { domains: string[] }[] }).results[0].domains, ["frontend", "api"]);
+});
+
+// --- Hugging Face models and datasets (decision 0073) ---
+
+const hub = () => fakeFetch(recordedHub());
+
+test("note <model URL>: the Hub's metadata, kind other, the ai hint, and a valid note", async () => {
+  const box = sandbox();
+  const r = await magpie(box, ["note", "https://huggingface.co/openai-community/gpt2", "too small for our summaries"], { fetch: hub() });
+  assert.equal(r.code, 0);
+  assert.match(r.err, /^✔ Saved to your personal journal: openai-community\/gpt2\n/);
+  const path = box.note("huggingface--openai-community--gpt2.md");
+  const note = readNote(readFileSync(path, "utf8"));
+  const fm = note.frontmatter;
+  assert.deepEqual([fm.id, fm.url, fm.license, fm.kind, fm.task, fm.downloads, fm.likes, fm.modified, fm.domains_suggested],
+    ["pkg:huggingface/openai-community/gpt2", "https://huggingface.co/openai-community/gpt2", "MIT", "other", "text-generation", 30598102, 3774, "2024-02-19", ["ai"]]);
+  assert.match(readFileSync(path, "utf8"), /## What it does\n<!-- magpie:draft -->\nPretrained model on English language/);
+  valid(path);
+});
+
+test("note <dataset URL>, and owner/name with --type huggingface-dataset, make the same dataset note", async () => {
+  const box = sandbox();
+  const first = await magpie(box, ["note", "https://huggingface.co/datasets/stanfordnlp/imdb", "--json"], { fetch: hub() });
+  assert.equal(first.code, 0);
+  assert.deepEqual(JSON.parse(first.out).id, "pkg:huggingface/stanfordnlp/imdb?type=dataset");
+  const path = box.note("huggingface-dataset--stanfordnlp--imdb.md");
+  assert.equal(JSON.parse(first.out).path, path);
+  valid(path);
+  const again = await magpie(box, ["note", "stanfordnlp/imdb", "licence says other; check before use", "--type", "huggingface-dataset", "--json"], { fetch: hub() });
+  assert.equal(again.code, 0);
+  assert.deepEqual([JSON.parse(again.out).created, JSON.parse(again.out).path], [false, path]);
+  assert.equal(readNote(readFileSync(path, "utf8")).verdict, "licence says other; check before use");
+});
+
+test("--type huggingface takes a short id and keeps the note under the Hub's canonical one", async () => {
+  const box = sandbox();
+  const r = await magpie(box, ["note", "gpt2", "--type", "huggingface", "--json"], { fetch: hub() });
+  assert.equal(r.code, 0);
+  assert.equal(JSON.parse(r.out).id, "pkg:huggingface/openai-community/gpt2");
+  assert.ok(existsSync(box.note("huggingface--openai-community--gpt2.md")));
+});
+
+test("a bare owner/name without --type is rejected, and the help names --type huggingface", async () => {
+  const box = sandbox();
+  const r = await magpie(box, ["note", "openai-community/gpt2"], { fetch: hub() });
+  assert.equal(r.code, 2);
+  assert.match(r.err, /Not a supported input\. .*a Hugging Face model or dataset URL/);
+  const help = await magpie(box, ["note", "--help"]);
+  assert.match(help.out.replace(/\s+/g, " "), /--type huggingface or huggingface-dataset/);
+});
+
+test("a model the Hub doesn't have fails with the Hub's message; offline saves the note with a warning", async () => {
+  const box = sandbox();
+  const missing = await magpie(box, ["note", "https://huggingface.co/nobody/nothing"], { fetch: fakeFetch({}, [], () => new Response("", { status: 401 })) });
+  assert.equal(missing.code, 1);
+  assert.match(missing.err, /Hugging Face has no model nobody\/nothing, or it is private or gated\. Set HF_TOKEN/);
+  assert.ok(!existsSync(box.note("huggingface--nobody--nothing.md")));
+  const offline = (async () => { throw Object.assign(new TypeError("fetch failed"), { cause: { code: "ENOTFOUND" } }); }) as unknown as Fetch;
+  const saved = await magpie(box, ["note", "https://huggingface.co/meta-llama/Llama-3.1-8B", "too slow on CPU"], { fetch: offline });
+  assert.equal(saved.code, 0);
+  assert.match(saved.err, /warning: Couldn't fetch Hugging Face metadata: Can't reach Hugging Face \(ENOTFOUND\)\. Check your connection\. The note was saved without it\./);
+  const fm = readNote(readFileSync(box.note("huggingface--meta-llama--llama-3.1-8b.md"), "utf8")).frontmatter;
+  assert.deepEqual([fm.id, fm.url, fm.kind], ["pkg:huggingface/meta-llama/Llama-3.1-8B", "https://huggingface.co/meta-llama/Llama-3.1-8B", "other"]);
+});
+
+test("noting a model again refreshes the Hub's fields and keeps the Verdict", async () => {
+  const box = sandbox();
+  await magpie(box, ["note", "https://huggingface.co/openai-community/gpt2", "fine for tests"], { fetch: hub() });
+  const responses = recordedHub();
+  const later = { ...(responses["/api/models/openai-community/gpt2"] as object), downloads: 31000000, likes: 3800, lastModified: "2026-11-30T08:00:00.000Z" };
+  const r = await magpie(box, ["note", "https://huggingface.co/openai-community/gpt2", "--json"], { fetch: fakeFetch({ ...responses, "/api/models/openai-community/gpt2": later }) });
+  assert.equal(r.code, 0);
+  const note = readNote(readFileSync(box.note("huggingface--openai-community--gpt2.md"), "utf8"));
+  assert.deepEqual([note.frontmatter.downloads, note.frontmatter.likes, note.frontmatter.modified, note.verdict], [31000000, 3800, "2026-11-30", "fine for tests"]);
+});
+
+test("recall, search and catalog show a Hugging Face model and dataset next to a package, with their types", async () => {
+  const box = sandbox({ "project/package.json": "{}" });
+  await magpie(box, ["note", "https://huggingface.co/openai-community/gpt2", "fine for text generation tests"], { fetch: hub() });
+  await magpie(box, ["note", "https://huggingface.co/datasets/stanfordnlp/imdb", "good sentiment data for text tests"], { fetch: hub() });
+  await magpie(box, ["note", "pdfkit", "fine for text in PDFs"]);
+  const search = await magpie(box, ["search", "text"]);
+  const row = (type: string) => search.out.split("\n").find((line) => new RegExp(`\\s${type}\\s`).test(line));
+  assert.match(row("huggingface") ?? "", /openai-community\/gpt2/);
+  assert.match(row("huggingface-dataset") ?? "", /stanfordnlp\/imdb/);
+  assert.match(row("npm") ?? "", /pdfkit/);
+  const catalog = await magpie(box, ["catalog", "--json", "--full"]);
+  assert.deepEqual((JSON.parse(catalog.out) as { notes: { id: string }[] }).notes.map((n) => n.id).sort(), ["pkg:huggingface/openai-community/gpt2", "pkg:huggingface/stanfordnlp/imdb?type=dataset", "pkg:npm/pdfkit"]);
+  const recall = await magpie(box, ["recall", "https://huggingface.co/openai-community/gpt2", "pdfkit"]);
+  assert.match(recall.out, /openai-community\/gpt2 · huggingface · personal journal/);
+  assert.match(recall.out, /pdfkit · npm · personal journal/);
+  const typed = await magpie(box, ["recall", "stanfordnlp/imdb", "--type", "huggingface-dataset", "--json"]);
+  assert.deepEqual((JSON.parse(typed.out) as { matches: { id: string; confidence: string }[] }).matches.map((m) => [m.id, m.confidence]), [["pkg:huggingface/stanfordnlp/imdb?type=dataset", "exact"]]);
+});
+
+test("HF_TOKEN from the environment is sent to the Hub and appears in no output", async () => {
+  const box = sandbox();
+  const calls: Call[] = [];
+  const token = "hf_notarealtoken0000";
+  const r = await magpie(box, ["note", "https://huggingface.co/openai-community/gpt2", "--json"], { fetch: fakeFetch(recordedHub(), calls), env: { MAGPIE_HOME: box.journal, HF_TOKEN: token } });
+  assert.equal(r.code, 0);
+  assert.ok(calls.length > 0 && calls.every((c) => c.headers.Authorization === `Bearer ${token}`));
+  assert.ok(!r.out.includes(token) && !r.err.includes(token));
+  assert.ok(!readFileSync(box.note("huggingface--openai-community--gpt2.md"), "utf8").includes(token));
 });

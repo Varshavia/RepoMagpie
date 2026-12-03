@@ -2,9 +2,10 @@
 // to an existing one that never overwrites human-owned content (schema rule 2).
 // Pure: text in, text out. The caller finds the existing note, fetches metadata and writes the file.
 import { PackageURL } from "packageurl-js";
-import { suggestDomains } from "./domains.ts";
+import { DOMAIN_LIMIT, suggestDomains } from "./domains.ts";
 import { draftKind, readmeOpening, type RepoMetadata } from "./github.ts";
 import { readNote, sectionItems, type SectionName } from "./note.ts";
+import { subjectType } from "./subject-type.ts";
 import { clean } from "./text.ts";
 import { topicTags, type KnownTags } from "./topic-tags.ts";
 import { addSectionItems, appendSkillLine, renderNote, setDomains, setToolFields, setVerdict } from "./write.ts";
@@ -79,7 +80,10 @@ function create(input: CaptureInput): Capture {
   // Action's file and the README's start (decision 0046); the user's --domain values are confirmed.
   const domains = [...new Set(input.domains ?? [])];
   const signals = { keywords: m?.keywords, readme: m?.readme, hints: m?.action ? (["devops"] as const) : [] };
-  const domainsSuggested = suggestDomains({ tags, topics: m?.topics, domains, ...signals }, input.known.aliases);
+  const suggested = suggestDomains({ tags, topics: m?.topics, domains, ...signals }, input.known.aliases);
+  // A Hugging Face model or dataset always concerns AI (decision 0073): ai is suggested first.
+  const hub = PackageURL.fromString(input.purl).type === "huggingface";
+  const domainsSuggested = hub && !domains.includes("ai") ? [...new Set(["ai" as const, ...suggested])].slice(0, DOMAIN_LIMIT) : suggested;
   const text = renderNote({
     id: input.purl,
     name,
@@ -88,9 +92,10 @@ function create(input: CaptureInput): Capture {
     license: m?.license,
     topics: m?.topics,
     packages: m?.packages ?? undefined,
+    hub: m?.hub,
     explored: input.today,
     starred: input.starred,
-    kind: m ? draftKind(m) : startingKind(input.purl),
+    kind: m && !hub ? draftKind(m) : startingKind(input.purl),
     tags,
     domains,
     domainsSuggested,
@@ -137,6 +142,7 @@ function update(existing: string, input: CaptureInput): Capture {
       license: m.license,
       topics: m.topics,
       ...(packages ? { packages } : {}),
+      ...(m.hub ?? {}),
     });
     text = fields.text;
     warnings.push(...fields.warnings);
@@ -177,9 +183,10 @@ function update(existing: string, input: CaptureInput): Capture {
 
 // The kind of a note made without GitHub data (decision 0039): a registry package (npm, PyPI,
 // Cargo) is a published package, as decision 0030's rule 9; a GitHub repository whose fetch
-// failed or was skipped says nothing about itself.
+// failed or was skipped says nothing about itself. A Hugging Face model or dataset is always
+// `other`: its type says which it is (decision 0073).
 function startingKind(purl: string): string {
-  return PackageURL.fromString(purl).type === "github" ? "other" : "library";
+  return ["github", "huggingface"].includes(PackageURL.fromString(purl).type) ? "other" : "library";
 }
 
 // The name people know a subject by: owner/repo for GitHub (with the case typed in a URL),
@@ -193,10 +200,11 @@ function displayName(purl: string, source: string): string {
   return p.namespace ? `${p.namespace}/${p.name}` : p.name;
 }
 
-// The subject's page: the repository, or the package on its registry.
+// The subject's page: the repository, the package on its registry, or the model or dataset on the Hub.
 function registryUrl(purl: string, name: string): string {
   const type = purl.slice(4, purl.indexOf("/"));
   if (type === "github") return `https://github.com/${name}`;
+  if (type === "huggingface") return `https://huggingface.co/${subjectType(purl) === "huggingface-dataset" ? "datasets/" : ""}${name}`;
   if (type === "npm") return `https://www.npmjs.com/package/${name}`;
   if (type === "pypi") return `https://pypi.org/project/${name}/`;
   return `https://crates.io/crates/${name}`;

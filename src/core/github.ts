@@ -1,6 +1,7 @@
 // GitHub metadata for a repository note (spec §2): read-only GET requests through an injected
 // fetch, so tests run on recorded responses. No printing. The token is sent only in the
 // Authorization header and never appears in a message.
+import type { HubFields } from "./huggingface.ts";
 import { resolveTarget, type Manifest, type PackageType } from "./identity.ts";
 import { clean } from "./text.ts";
 import { packageVersion } from "./version.ts";
@@ -25,6 +26,7 @@ export interface RepoMetadata {
   readme?: string | null; // the README's start, cleaned (readmeStart); null when there is none or it couldn't be read
   action?: boolean; // the root has action.yml or action.yaml: a GitHub Action
   rootFolders?: string[] | null; // the top-level folders, not hidden ones, for the kind's rule 10 (decision 0047); null likewise
+  hub?: HubFields; // a Hugging Face model or dataset's own fields (decision 0073); only from huggingface.ts
 }
 
 export interface FetchProblem {

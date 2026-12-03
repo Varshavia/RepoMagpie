@@ -1,4 +1,5 @@
 // Result rows for people (spec §8), shared by search and suggest: metadata cells, then the Verdict.
+import { subjectType } from "../core/subject-type.ts";
 import { clean } from "../core/text.ts";
 import type { Io } from "./program.ts";
 
@@ -32,9 +33,9 @@ export function renderRows(dirtyRows: string[][], io: Io, dirtyAfter: string[][]
   });
 }
 
-// The PURL type of an id, for the type column.
+// The type of an id, for the type column: its PURL type, or huggingface-dataset (decision 0073).
 export function purlType(id: string | null): string {
-  return id?.match(/^pkg:([^/]+)\//)?.[1] ?? "-";
+  return subjectType(id) || "-";
 }
 
 // Splits text into lines of at most `width` characters at spaces; a longer word is broken.

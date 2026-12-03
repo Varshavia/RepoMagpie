@@ -9,7 +9,7 @@ import { editNote, noteVersion } from "./edit.ts";
 import { githubAuth, type GitHubAuth } from "./github-auth.ts";
 import type { GitHubSource } from "./github-connection.ts";
 import { graphData, type GraphData } from "./graph.ts";
-import { manifestTypes, type PackageType } from "./identity.ts";
+import { manifestTypes, type PackageType, type SubjectType } from "./identity.ts";
 import { appendTags, createJournal, findManifests, gitRoot, journalTagList, listNotes, readTagList, STARTER_TAGS, type Place } from "./journals.ts";
 import { linkEntries, linkIndex, type Backlink, type Link, type LinkEntries } from "./links.ts";
 import { readableId, readNote, starredOf, stripComments } from "./note.ts";
@@ -417,7 +417,7 @@ export function emptyPreview(scope: Scope): NotePreviewJson {
 }
 
 // What magpie note <target> would write, without writing: a dry run of the same save, read back.
-export async function previewNote(request: { target: string; type?: "npm" | "pypi" | "cargo"; to: Scope }, context: Context): Promise<Result<NotePreviewJson>> {
+export async function previewNote(request: { target: string; type?: SubjectType; to: Scope }, context: Context): Promise<Result<NotePreviewJson>> {
   const journal = locateJournal(request.to, context);
   const fail = (outcome: Outcome, error: string, id: string | null = null): Result<NotePreviewJson> =>
     ({ outcome, document: { ...emptyPreview(request.to), id, warnings: journal.warnings, error } });
