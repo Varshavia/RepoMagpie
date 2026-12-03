@@ -73,6 +73,17 @@ test("an inbox note's verdict is null; scores are rounded", () => {
   assert.equal(pdfLib?.score, Math.round((pdfLib?.score ?? 0) * 100) / 100);
 });
 
+test("a note that matches more of the query's words ranks first, even when one word is in another note's name", () => {
+  const journal = source("personal", [
+    { file: "github--browser-use--browser-use.md", id: "pkg:github/browser-use/browser-use", name: "browser-use/browser-use", tags: ["agents"], verdict: "lets an agent drive a browser; slow on long tasks" },
+    { file: "github--microsoft--playwright.md", id: "pkg:github/microsoft/playwright", name: "microsoft/playwright", tags: ["e2e"], verdict: "default for browser testing across Chromium, Firefox and WebKit" },
+    { file: "npm--msw.md", id: "pkg:npm/msw", name: "msw", tags: ["mocking"], verdict: "mock the network in browser and Node testing" },
+  ]);
+  const results = searchJournals([journal], "browser testing", { limit: 10 });
+  assert.deepEqual(results.map((r) => r.name).slice(0, 2).sort(), ["microsoft/playwright", "msw"]);
+  assert.equal(results.at(-1)?.name, "browser-use/browser-use");
+});
+
 test("prefix and fuzzy matching", () => {
   const personal = PERSONAL();
   assert.equal(searchJournals([personal], "comman", { limit: 10 })[0]?.name, "commander");

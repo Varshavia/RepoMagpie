@@ -1,6 +1,6 @@
 # 0041 — Structured search: domains, tags, aliases and `why`
 
-**Status:** accepted (2026-10-25, from [RFC 0001](../rfcs/0001-domains-tags-and-search.md)'s Phase 1 and the structured part of Phase 2). Uses [0040](0040-domains-a-second-axis.md)'s domains; changes what `search --tag` does (spec §2); adds a read-only tool to [0034](0034-the-mcp-server.md)'s server.
+**Status:** accepted (2026-10-25, from [RFC 0001](../rfcs/0001-domains-tags-and-search.md)'s Phase 1 and the structured part of Phase 2). Uses [0040](0040-domains-a-second-axis.md)'s domains; changes what `search --tag` does (spec §2); adds a read-only tool to [0034](0034-the-mcp-server.md)'s server. Item 3's L superseded by [0071](0071-search-counts-the-words-a-note-matched.md) (2026-12-03): the lexical score times the share of the query's words a note matched; the formula and weights stay.
 
 ## Context
 Search matched words only (spec §5). A question about a concern found a note only when the note shared its words, and a technology only under the spelling the note used: `postgres` missed a note tagged `postgresql`. `--tag` was a filter that kept only notes with every tag given, and a result didn't say why it matched.
