@@ -2,9 +2,9 @@
 // the person opens it. Reads the starred list through the server, sums it up, shows a table with
 // filters, 100 rows a page, the 100 most recently starred new ones checked, and imports the checked
 // ones as inbox notes in the Starred tab. Nothing is written until "Import selected".
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { get, write, type ApiError, type Scope, type StarsJson } from "../api.ts";
-import { defaultChecked, languagesOf, NO_FILTERS, PAGE_ROWS, shownStars, skipped, starsSummary, type StarFilters, type StarRow } from "../logic/stars.ts";
+import { defaultChecked, languagesOf, NO_FILTERS, ownStars, PAGE_ROWS, shownStars, skipped, starsSummary, type StarFilters, type StarRow } from "../logic/stars.ts";
 import { visible } from "../logic/text.ts";
 import { Banner } from "./common.tsx";
 import "./StarsImport.css";
@@ -28,6 +28,7 @@ export default function StarsImport({ to, onImported }: { to: Scope; onImported:
 
   const stars = useMemo(() => doc?.stars ?? [], [doc]);
   const shown = useMemo(() => shownStars(stars, filters), [stars, filters]);
+  const own = useMemo(() => ownStars(stars, filters), [stars, filters]);
   const languages = useMemo(() => languagesOf(stars), [stars]);
   // The filters set the checks, as the command's flags set its selection.
   useEffect(() => {
@@ -104,30 +105,15 @@ export default function StarsImport({ to, onImported }: { to: Scope; onImported:
       </div>
 
       {shown.length ? (
-        <table className="result-table stars-table" aria-labelledby={`${id}-caption`}>
-          <caption id={`${id}-caption`} className="visually-hidden">Your GitHub stars</caption>
-          <thead>
-            <tr>
-              <th scope="col">
-                <input type="checkbox" aria-label="Check every new star shown" checked={allChecked} disabled={!newShown.length}
-                  onChange={() => setChecked((c) => {
-                    const next = new Set(c);
-                    for (const s of newShown) allChecked ? next.delete(s.name) : next.add(s.name);
-                    return next;
-                  })} />
-              </th>
-              <th scope="col">Name</th>
-              <th scope="col">Description</th>
-              <th scope="col">Language</th>
-              <th scope="col">Topics</th>
-              <th scope="col">Starred</th>
-              <th scope="col">In journal</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((s) => <Row key={s.name} star={s} checked={checked.has(s.name)} onToggle={() => toggle(s.name)} />)}
-          </tbody>
-        </table>
+        <StarTable caption="Your GitHub stars" rows={rows} checked={checked} onToggle={toggle}
+          head={
+            <input type="checkbox" aria-label="Check every new star shown" checked={allChecked} disabled={!newShown.length}
+              onChange={() => setChecked((c) => {
+                const next = new Set(c);
+                for (const s of newShown) allChecked ? next.delete(s.name) : next.add(s.name);
+                return next;
+              })} />
+          } />
       ) : (
         <p className="field-help">No star matches these filters.</p>
       )}
@@ -138,6 +124,15 @@ export default function StarsImport({ to, onImported }: { to: Scope; onImported:
           <button type="button" className="button secondary" onClick={() => setPage((p) => p + 1)} disabled={page + 1 >= pages}>Next</button>
         </div>
       ) : null}
+      {own.length ? (
+        <section className="stars-own" aria-labelledby={`${id}-own`}>
+          <h3 className="section-label" id={`${id}-own`}>Your own repositories</h3>
+          <p className="field-help">
+            {`${own.length.toLocaleString("en-US")} of your own repositories left out: a star on your own repository isn't a tool you tried. Check one to import it anyway.`}
+          </p>
+          <StarTable caption="Your own repositories" rows={own} checked={checked} onToggle={toggle} head={<span className="visually-hidden">Import</span>} />
+        </section>
+      ) : null}
       {error ? <Banner tone="danger">{error}</Banner> : null}
       <div className="form-actions">
         <button type="button" className="button primary" onClick={() => void importChecked()} disabled={busy || !checked.size}>
@@ -146,6 +141,31 @@ export default function StarsImport({ to, onImported }: { to: Scope; onImported:
         <span className="hint">Each becomes an inbox note in your {to} journal, marked starred.</span>
       </div>
     </div>
+  );
+}
+
+// One table of stars: the main one, whose first header cell checks every new star shown, and the
+// user's own repositories, apart.
+function StarTable({ caption, rows, checked, onToggle, head }: { caption: string; rows: StarRow[]; checked: Set<string>; onToggle: (name: string) => void; head: ReactNode }) {
+  const id = useId();
+  return (
+    <table className="result-table stars-table" aria-labelledby={id}>
+      <caption id={id} className="visually-hidden">{caption}</caption>
+      <thead>
+        <tr>
+          <th scope="col">{head}</th>
+          <th scope="col">Name</th>
+          <th scope="col">Description</th>
+          <th scope="col">Language</th>
+          <th scope="col">Topics</th>
+          <th scope="col">Starred</th>
+          <th scope="col">In journal</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((s) => <Row key={s.name} star={s} checked={checked.has(s.name)} onToggle={() => onToggle(s.name)} />)}
+      </tbody>
+    </table>
   );
 }
 

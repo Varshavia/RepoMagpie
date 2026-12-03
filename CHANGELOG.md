@@ -10,6 +10,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - A project switcher in the app. **Switch project**, next to the repository's name in the Project view, lists the last 10 repositories you used in the app, newest first, and opens another one, from the list or by pasting a folder's path. A folder inside a repository opens the repository. Every view follows: the Project view, Search, Suggest, the graph and Add. Nothing is written in the repository, and shared notes stay off until you turn them on. Started outside a git repository, the Project view now offers to open one instead of staying off. **Forget** takes a repository off the list and leaves its folder alone; a folder that's gone shows as "not found". The list is kept in your personal journal's `.cache/`, never in a note or a project. Your agents and hooks don't follow the switch: they use the folder they run in.
 
+### Changed
+
+- `repomagpie --help` opens with the same line as the README: "Your coding agent remembers the repos you've tried, and what you thought of them." The MCP server's instructions, the plugin's marketplace entry and the app's empty Search say the same: notes on the repos and tools you've tried.
+- Search ranks a note that matches more of your words first. "browser testing" now puts the notes with both words above one with "browser" in its name only; words most notes have, such as "a" or "to", count for little. The same in `repomagpie search`, the MCP `search` tool and the app's Search.
+- `repomagpie import --stars` leaves out stars on your own repositories: a star on your own repository isn't a tool you tried. The summary says how many ("2 of your own repositories left out"), and `--include-own` brings them in. Your own means your GitHub login's, never an organisation's. The app's "Import my GitHub stars" shows them apart, under the table, unchecked. With a token, the import asks GitHub who you are once (`GET /user`).
+
 ### Security
 
 - The app's Project view runs every git command with `-c core.fsmonitor=false`. A repository's own `.git/config` can no longer make `git status` run a program when you open its Project view, whether you started `repomagpie ui` there or opened it with the project switcher. Your repository's config isn't changed.

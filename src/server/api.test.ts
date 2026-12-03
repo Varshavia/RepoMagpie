@@ -135,6 +135,22 @@ test("GET /api/stars: every star with the default selection, nothing written; PO
   assert.equal((await http.get("/api/stars?to=both")).status, 400);
 });
 
+// Signed in as example-org, its two starred repositories are the user's own: marked in the table,
+// left out of new and of the default selection, and imported only when checked.
+test("GET /api/stars: stars on your own repositories are marked, left out of new and unselected; POST imports one when checked", async (t) => {
+  const box = sandbox({});
+  const context: Context = { home: box.home, env: { MAGPIE_HOME: box.journal, GITHUB_TOKEN: "ghp_fake" }, cwd: box.project, fetch: fakeStars({ login: "example-org" }), today: () => "2026-10-04" };
+  const server = await startServer({ context, open: async () => {}, log: () => {} });
+  t.after(() => server.close());
+  const http = client(server);
+  const doc = parsed(await http.get("/api/stars?to=personal")).document as StarsJson;
+  assert.deepEqual([doc.total, doc.own, doc.new, doc.selected.length, doc.filters.own], [6, 2, 4, 4, false]);
+  assert.deepEqual(doc.stars?.filter((s) => s.own).map((s) => s.name), ["example-org/no-license-tool", "example-org/starter-template"]);
+  assert.ok(doc.selected.every((s) => !s.own));
+  const done = parsed(await http.write("POST", "/api/stars", { to: "personal", names: ["example-org/no-license-tool"] }));
+  assert.deepEqual((done.document as StarsJson).items.map((i) => [i.id, i.result]), [["pkg:github/example-org/no-license-tool", "created"]]);
+});
+
 test("GET /api/discover returns exactly repomagpie discover --json; the CLI's flags as the query", async (t) => {
   const fetch = searchFetch();
   const { box, http } = await start(t, { fetch });

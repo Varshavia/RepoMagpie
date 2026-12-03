@@ -1,6 +1,9 @@
 // Test helper: a fetch that answers GitHub's starred list (GET /user/starred and
 // /users/{login}/starred) from fixtures/github/starred.json, padded to `total` stars and paged as
-// GitHub pages it (per_page, page). Every other path is a 404. Not part of the build.
+// GitHub pages it (per_page, page), and GET /user with the signed-in login. Every other path is a
+// 404. Not part of the build.
+//   login:      the signed-in user's login (default octo-dev, who owns none of the fixture's
+//               repositories); null: GET /user fails (500);
 //   limitAfter: pages answered before GitHub's rate limit (403, x-ratelimit-remaining 0);
 //   status:     every request answers this status (401: a token GitHub rejects).
 import { readFileSync } from "node:fs";
@@ -25,16 +28,17 @@ export function starredItems(total = STARRED.length): StarItem[] {
   return items;
 }
 
-export function fakeStars(options: { items?: StarItem[]; limitAfter?: number; status?: number; calls?: Call[] } = {}): Fetch {
+export function fakeStars(options: { items?: StarItem[]; login?: string | null; limitAfter?: number; status?: number; calls?: Call[] } = {}): Fetch {
   const items = options.items ?? starredItems();
-  const { calls = [] } = options;
+  const { calls = [], login = "octo-dev" } = options;
   let answered = 0;
   return (async (input: string | URL | Request, init: RequestInit = {}) => {
     const url = new URL(String(input));
     calls.push({ url: String(input), headers: { ...(init.headers as Record<string, string>) } });
     const json = (body: unknown, status = 200, headers: Record<string, string> = {}) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
-    if (!/^\/(user|users\/[^/]+)\/starred$/.test(url.pathname)) return json({ message: "Not Found" }, 404);
     if (options.status === 401) return json({ message: "Bad credentials" }, 401);
+    if (url.pathname === "/user") return login === null ? json({ message: "Server Error" }, 500) : json({ login, id: 1, type: "User" });
+    if (!/^\/(user|users\/[^/]+)\/starred$/.test(url.pathname)) return json({ message: "Not Found" }, 404);
     if (options.limitAfter !== undefined && answered >= options.limitAfter) {
       return json({ message: "API rate limit exceeded" }, 403, { "x-ratelimit-remaining": "0", "x-ratelimit-reset": String(Math.floor(Date.now() / 1000) + 1800) });
     }

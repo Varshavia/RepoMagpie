@@ -49,7 +49,7 @@ Format: **Status** (proposed / accepted / superseded by NNNN), **Context**, **De
 | 0038 | [`setup` chooses agents found by command or app, and deletes its backups on request](0038-setup-chooses-found-agents-and-deletes-backups-on-request.md) | accepted (refines 0035) |
 | 0039 | [A note on a registry package starts as `library`](0039-a-registry-package-note-starts-as-library.md) | accepted (adds to 0030) |
 | 0040 | [Domains: a second axis on a note](0040-domains-a-second-axis.md) | accepted (adds to 0030; vocabulary and mapping changed by 0055) |
-| 0041 | [Structured search: domains, tags, aliases and `why`](0041-structured-search.md) | accepted (changes `search --tag`; adds a tool to 0034) |
+| 0041 | [Structured search: domains, tags, aliases and `why`](0041-structured-search.md) | accepted (changes `search --tag`; adds a tool to 0034; its L superseded by 0071) |
 | 0042 | [The Stop reminder: an opt-in nudge to offer a note](0042-the-stop-reminder.md) | accepted (adds to 0035) |
 | 0043 | [The graph colours by domain on request, and fetches its data while its code loads](0043-the-graph-colours-by-domain.md) | accepted (adds to 0028; tokens changed by 0055) |
 | 0044 | [Graph labels never overlap, and tags on one note are hidden by default](0044-graph-labels-never-overlap.md) | accepted (supersedes parts of 0028) |
@@ -76,6 +76,8 @@ Format: **Status** (proposed / accepted / superseded by NNNN), **Context**, **De
 | 0065 | [The plugin's note tool is off by default](0065-the-plugin-note-tool-off-by-default.md) | accepted (supersedes 0064's default) |
 | 0066 | [The plugin's node-missing check comes after launch](0066-the-node-missing-check-after-launch.md) | accepted (supersedes 0063's node-missing check before the marketplace) |
 | 0067 | [`doctor` reports what the plugin provides](0067-doctor-reports-what-the-plugin-provides.md) | accepted (supersedes 0064's consequence that `doctor` doesn't report the switch) |
-| 0068 | [Import GitHub stars into the inbox](0068-import-github-stars-into-the-inbox.md) | accepted (builds the `import --stars` 0019 left for later) |
+| 0068 | [Import GitHub stars into the inbox](0068-import-github-stars-into-the-inbox.md) | accepted (builds the `import --stars` 0019 left for later; selection refined by 0072) |
 | 0069 | [The team's avoid rule, enforced: `repomagpie check` and block mode](0069-the-teams-avoid-rule-enforced.md) | accepted (refines 0024's "never denies" and 0036's retry for a project in block mode; adds `.magpie/settings.json`) |
 | 0070 | [A project switcher in the app](0070-a-project-switcher-in-the-app.md) | accepted (one exception to the app's "no path from a request reaches the file system": opening a project; 0021's notes-by-PURL unchanged) |
+| 0071 | [Search counts the words a note matched](0071-search-counts-the-words-a-note-matched.md) | accepted (supersedes 0041's definition of L) |
+| 0072 | [Stars on your own repositories are left out](0072-stars-on-your-own-repositories-are-left-out.md) | accepted (refines 0068's selection; adds `--include-own`) |

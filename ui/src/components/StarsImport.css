@@ -11,3 +11,4 @@
 .stars-table .chip { margin-left: var(--xs); }
 .stars-pages { display: flex; align-items: center; gap: var(--sm); font-size: 12px; color: var(--ink-muted); }
 .stars-done { color: var(--success); }
+.stars-own { display: flex; flex-direction: column; gap: var(--xs); margin-top: var(--md); }

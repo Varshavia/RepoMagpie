@@ -45,9 +45,10 @@ test("--yes: each star becomes a valid inbox note marked starred, from the list 
   const calls: Call[] = [];
   const r = await stars(box, ["--yes"], { fetch: fakeStars({ calls }) });
   assert.equal(r.code, 0, r.err);
-  assert.deepEqual(calls.map((c) => new URL(c.url).pathname + new URL(c.url).search), ["/user/starred?per_page=100&page=1"]);
-  assert.equal(calls[0].headers.Accept, "application/vnd.github.star+json");
-  assert.equal(calls[0].headers.Authorization, `Bearer ${TOKEN}`);
+  // Who you are (for your own repositories), then the list.
+  assert.deepEqual(calls.map((c) => new URL(c.url).pathname + new URL(c.url).search), ["/user", "/user/starred?per_page=100&page=1"]);
+  assert.equal(calls[1].headers.Accept, "application/vnd.github.star+json");
+  assert.equal(calls[1].headers.Authorization, `Bearer ${TOKEN}`);
   assert.match(r.out, /^created pkg:github\/microsoft\/playwright$/m);
   assert.match(r.err, /6 starred notes in your personal journal's inbox\. They stay out of recall and the hook until you write a Verdict\.\n$/);
   assert.equal(notes(box).length, 6);
@@ -121,6 +122,50 @@ test("the filters: --limit, --language, --topic, --since and --all, each as the 
   assert.match(summary.err, /\n {2}repomagpie import --stars --topic cli --yes\n$/);
 });
 
+// The fixture has two stars on example-org's repositories. Signed in as example-org, they are your own;
+// signed in as octo-dev (a member of example-org, say), they aren't: an organisation's repositories
+// are never "your own", only the login's.
+test("your own repositories: left out of new and of the import, said in the summary; --include-own brings them in", async () => {
+  const box = sandbox();
+  const mine = fakeStars({ login: "example-org" });
+  const r = await stars(box, [], { fetch: mine });
+  assert.equal(r.code, 0, r.err);
+  assert.match(r.out, /^ {2}4 new, 0 already in your journal, 2 of your own repositories left out \(--include-own adds them\)\.$/m);
+  assert.match(r.out, /^Import all 4 of 4 new stars, starred 2026-06-14 to 2026-11-20:$/m);
+  assert.doesNotMatch(r.out, /example-org\//);
+  assert.match(r.err, /\n {2}repomagpie import --stars --yes\n$/);
+
+  const doc = JSON.parse((await stars(box, ["--json"], { fetch: mine })).out);
+  assert.deepEqual([doc.own, doc.new, doc.matching, doc.filters.own], [2, 4, 4, false]);
+  assert.deepEqual(doc.selected.map((s: { own: boolean }) => s.own), [false, false, false, false]);
+
+  const all = await stars(box, ["--include-own"], { fetch: mine });
+  assert.match(all.out, /^ {2}6 new \(2 of them your own repositories\), 0 already in your journal\.$/m);
+  assert.match(all.out, /^ {2}example-org\/no-license-tool · Go$/m);
+  assert.match(all.err, /\n {2}repomagpie import --stars --include-own --yes\n$/);
+
+  const member = await stars(box, [], { fetch: fakeStars({ login: "octo-dev" }) });
+  assert.match(member.out, /^ {2}6 new, 0 already in your journal\.$/m, "an organisation's repositories aren't yours");
+
+  await stars(box, ["--yes"], { fetch: mine });
+  assert.deepEqual(notes(box).filter((f) => f.includes("example-org")), [], "not imported by default");
+  const onlyOwn = await stars(box, [], { fetch: mine });
+  assert.match(onlyOwn.out, /^Only your own repositories are new\. Nothing to import; --include-own adds them\.$/m);
+  await stars(box, ["--include-own", "--yes"], { fetch: mine });
+  assert.equal(notes(box).length, 6);
+});
+
+test("your own repositories: GitHub doesn't say who you are, so none is left out, with a warning; --user without a token asks nothing", async () => {
+  const box = sandbox();
+  const r = await stars(box, ["--json"], { fetch: fakeStars({ login: null }) });
+  const doc = JSON.parse(r.out);
+  assert.deepEqual([doc.own, doc.new], [0, 6]);
+  assert.match(doc.warnings.join("\n"), /GitHub didn't say who you are \(.+\), so your own repositories aren't left out\./);
+  const calls: Call[] = [];
+  await magpie(box, ["import", "--stars", "--user", "example-org", "--json"], { fetch: fakeStars({ calls, login: "example-org" }) });
+  assert.deepEqual(calls.map((c) => new URL(c.url).pathname), ["/users/example-org/starred"], "no token: no GET /user");
+});
+
 test("usage: a bad flag value, --all with --limit, the star flags without --stars, a file with --stars: exit 2, nothing read", async () => {
   const box = sandbox();
   const calls: Call[] = [];
@@ -130,6 +175,7 @@ test("usage: a bad flag value, --all with --limit, the star flags without --star
     [["import", "--stars", "--since", "yesterday"], "--since takes a date written YYYY-MM-DD."],
     [["import", "--stars", "--user", "not a login"], "--user takes a GitHub login"],
     [["import", "list.md", "--limit", "5"], "--limit goes with --stars."],
+    [["import", "list.md", "--include-own"], "--include-own goes with --stars."],
     [["import", "list.md", "--stars"], "Pass a file or --stars, not both."],
     [["import"], "Name a file to import, or pass --stars for your GitHub stars."],
   ] as const) {
@@ -191,11 +237,11 @@ test("--json: the preview without --yes (written false), the import with it", as
   assert.equal(preview.code, 0);
   assert.equal(preview.err, "");
   const doc = JSON.parse(preview.out);
-  assert.deepEqual(Object.keys(doc), ["user", "journal", "total", "complete", "languages", "topics", "in_journal", "in_trash", "new", "filters", "matching", "selected", "written", "created", "failed", "items", "tags_md_added", "problem", "warnings"]);
-  assert.deepEqual({ total: doc.total, new: doc.new, matching: doc.matching, written: doc.written, filters: doc.filters }, { total: 6, new: 6, matching: 6, written: false, filters: { limit: 1, languages: [], topics: [], since: null } });
+  assert.deepEqual(Object.keys(doc), ["user", "journal", "total", "complete", "languages", "topics", "in_journal", "in_trash", "own", "new", "filters", "matching", "selected", "written", "created", "failed", "items", "tags_md_added", "problem", "warnings"]);
+  assert.deepEqual({ total: doc.total, own: doc.own, new: doc.new, matching: doc.matching, written: doc.written, filters: doc.filters }, { total: 6, own: 0, new: 6, matching: 6, written: false, filters: { limit: 1, languages: [], topics: [], since: null, own: false } });
   assert.deepEqual(doc.selected[0], {
     name: "microsoft/playwright", id: "pkg:github/microsoft/playwright", url: "https://github.com/microsoft/playwright", description: "Playwright is a framework for Web Testing and Automation.",
-    language: "TypeScript", license: "Apache-2.0", topics: ["e2e-testing", "testing", "automation", "chromium", "firefox", "webkit"], archived: false, pushed_at: "2026-11-19T22:01:12Z", starred: "2026-11-20", in_journal: [], in_trash: [],
+    language: "TypeScript", license: "Apache-2.0", topics: ["e2e-testing", "testing", "automation", "chromium", "firefox", "webkit"], archived: false, pushed_at: "2026-11-19T22:01:12Z", starred: "2026-11-20", own: false, in_journal: [], in_trash: [],
   });
   assert.deepEqual(notes(box), []);
   const done = JSON.parse((await stars(box, ["--json", "--limit", "1", "--yes"])).out);
