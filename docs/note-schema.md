@@ -7,7 +7,7 @@ One Markdown file per subject, with YAML frontmatter. A subject is a GitHub repo
 `<journal>/notes/<file>.md`, in the personal journal or a project journal ([decision 0013](decisions/0013-two-journal-scopes.md), [decision 0016](decisions/0016-journal-locations-and-config.md)).
 
 The file name derives from the note's `id`, a Package URL ([decision 0017](decisions/0017-package-identity-purl.md)):
-- Join the PURL type, the namespace (if any, without a leading `@`) and the name with `--`, lowercase.
+- Join the PURL type, the namespace (if any, without a leading `@`) and the name with `--`, lowercase. A Hugging Face dataset's type part is `huggingface-dataset` ([decision 0073](decisions/0073-hugging-face-models-and-datasets.md)).
 - Replace every character other than `a–z`, `0–9`, `.`, `_` and `-` with `-`.
 
 | `id` | File |
@@ -16,21 +16,27 @@ The file name derives from the note's `id`, a Package URL ([decision 0017](decis
 | `pkg:npm/pdfkit` | `notes/npm--pdfkit.md` |
 | `pkg:npm/%40playwright/cli` | `notes/npm--playwright--cli.md` |
 | `pkg:pypi/requests` | `notes/pypi--requests.md` |
+| `pkg:huggingface/meta-llama/Llama-3.1-8B` | `notes/huggingface--meta-llama--llama-3.1-8b.md` |
+| `pkg:huggingface/stanfordnlp/imdb?type=dataset` | `notes/huggingface-dataset--stanfordnlp--imdb.md` |
 
-The double dash keeps the parts distinct. v0.1 supports GitHub repositories and registry packages (npm, PyPI, Cargo) only.
+The double dash keeps the parts distinct. v0.1 supports GitHub repositories, registry packages (npm, PyPI, Cargo), and Hugging Face models and datasets. Hugging Face Spaces are apps, not something you build on, so they have no notes.
 
-Cargo names are case-sensitive, so two crates whose names differ only in case (`Inflector`, `inflector`) map to the same file. (npm and PyPI PURLs are lowercased, so they can't clash.) v0.1 rejects the second one with an error that names both PURLs and the file.
+Cargo and Hugging Face names are case-sensitive, so two subjects whose names differ only in case (`Inflector`, `inflector`) map to the same file. (npm and PyPI PURLs are lowercased, so they can't clash.) v0.1 rejects the second one with an error that names both PURLs and the file.
 
 ## Frontmatter
 
 | Field | Required | Type | Owner | Notes |
 |---|---|---|---|---|
-| `id` | yes | PURL | tool | The subject: `pkg:github/<owner>/<repo>` or a package PURL, without a version |
+| `id` | yes | PURL | tool | The subject: `pkg:github/<owner>/<repo>`, a package PURL, or a Hugging Face model (`pkg:huggingface/<owner>/<name>`) or dataset (`pkg:huggingface/<owner>/<name>?type=dataset`, [decision 0073](decisions/0073-hugging-face-models-and-datasets.md)), without a version |
 | `name` | yes | string | tool | Display name |
-| `url` | no | string | tool | Canonical URL: the GitHub repository or the registry page |
+| `url` | no | string | tool | Canonical URL: the GitHub repository, the registry page, or the model's or dataset's page on the Hub |
 | `language` | no | string | tool | Primary language from GitHub |
-| `license` | no | string | tool | An SPDX identifier, `mixed` if licensing differs per skill or file, or `unknown` if none was found ([decision 0020](decisions/0020-unknown-license.md)) |
-| `topics` | no | list | tool | Raw GitHub topics; the source for drafted tags and tag suggestions ([decision 0030](decisions/0030-github-topics-become-tags.md)) |
+| `license` | no | string | tool | An SPDX identifier, `mixed` if licensing differs per skill or file, or `unknown` if none was found ([decision 0020](decisions/0020-unknown-license.md)). A Hugging Face licence without an SPDX identifier is written as the Hub writes it (`llama3.1`) |
+| `topics` | no | list | tool | Raw GitHub topics, or the Hub's plain tags; the source for drafted tags and tag suggestions ([decision 0030](decisions/0030-github-topics-become-tags.md)) |
+| `task` | no | string | tool | Hugging Face only: a model's pipeline task, or a dataset's first task category (`text-generation`) |
+| `downloads` | no | number | tool | Hugging Face only: downloads in the last 30 days, as the Hub counted them at the last refresh |
+| `likes` | no | number | tool | Hugging Face only: likes on the Hub at the last refresh |
+| `modified` | no | date | tool | Hugging Face only: the date the model or dataset last changed on the Hub (YYYY-MM-DD) |
 | `packages` | no | list of PURLs | tool | Packages this subject publishes, e.g. `["pkg:npm/%40playwright/cli"]`. Recall matches them |
 | `explored` | yes | date | tool | Date the note was created (YYYY-MM-DD); set once, never refreshed |
 | `adopted` | no | date | tool | Project journal only: the date `repomagpie adopt` copied this note from the personal journal ([spec](spec.md)) |
@@ -61,7 +67,7 @@ The kind says what the subject is, by how you use it. Each has one deciding ques
 | `plugin` | It extends one named host: an editor, an agent, a build tool. | a VS Code extension |
 | `template` | You copy it to start a project. | a starter repository |
 | `awesome-list` | It is a curated list of links. | awesome-javascript |
-| `other` | None of these. A GitHub Action is `other`: there is no kind for one. | actions/checkout |
+| `other` | None of these. A GitHub Action is `other`: there is no kind for one. A Hugging Face model or dataset is drafted `other`: its type already says which it is ([decision 0073](decisions/0073-hugging-face-models-and-datasets.md)). | actions/checkout |
 
 When two fit, the first rule below that applies decides:
 

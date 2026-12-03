@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fileNameClash, fileNameFor, normalizePackage, readablePurl, resolveTarget, type Manifest, type PackageType } from "./identity.ts";
+import { fileNameClash, fileNameFor, normalizePackage, readablePurl, resolveTarget, type Manifest, type PackageType, type SubjectType } from "./identity.ts";
+import { subjectType } from "./subject-type.ts";
 
 // Spec section 4: every input row, with the examples from the spec and the note schema.
 const RESOLVES: [string, { manifests?: Manifest[]; type?: PackageType }, string, string?][] = [
@@ -144,4 +145,75 @@ test("readablePurl decodes a PURL for display; anything it can't decode is shown
   assert.equal(readablePurl("pkg:npm/pdfkit"), "pkg:npm/pdfkit");
   assert.equal(readablePurl("pkg:github/microsoft/playwright-cli"), "pkg:github/microsoft/playwright-cli");
   assert.equal(readablePurl("pkg:npm/%E0%A4%A"), "pkg:npm/%E0%A4%A");
+});
+
+// Decision 0073: Hugging Face models and datasets. Case is kept; a dataset carries ?type=dataset.
+const HUB_RESOLVES: [string, { type?: SubjectType }, string][] = [
+  ["https://huggingface.co/meta-llama/Llama-3.1-8B", {}, "pkg:huggingface/meta-llama/Llama-3.1-8B"],
+  ["https://www.huggingface.co/meta-llama/Llama-3.1-8B/", {}, "pkg:huggingface/meta-llama/Llama-3.1-8B"],
+  ["https://huggingface.co/meta-llama/Llama-3.1-8B/tree/main", {}, "pkg:huggingface/meta-llama/Llama-3.1-8B"],
+  ["https://huggingface.co/meta-llama/Llama-3.1-8B/blob/main/README.md", {}, "pkg:huggingface/meta-llama/Llama-3.1-8B"],
+  ["https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2?library=transformers", {}, "pkg:huggingface/sentence-transformers/all-MiniLM-L6-v2"],
+  ["https://hf.co/openai-community/gpt2", {}, "pkg:huggingface/openai-community/gpt2"],
+  ["https://huggingface.co/datasets/stanfordnlp/imdb", {}, "pkg:huggingface/stanfordnlp/imdb?type=dataset"],
+  ["https://huggingface.co/datasets/stanfordnlp/imdb/viewer", {}, "pkg:huggingface/stanfordnlp/imdb?type=dataset"],
+  ["pkg:huggingface/meta-llama/Llama-3.1-8B", {}, "pkg:huggingface/meta-llama/Llama-3.1-8B"],
+  ["pkg:huggingface/meta-llama/Llama-3.1-8B@D04E592B", {}, "pkg:huggingface/meta-llama/Llama-3.1-8B"],
+  ["pkg:huggingface/meta-llama/Llama-3.1-8B?type=model", {}, "pkg:huggingface/meta-llama/Llama-3.1-8B"],
+  ["pkg:huggingface/meta-llama/Llama-3.1-8B?repository_url=https://hub-ci.huggingface.co", {}, "pkg:huggingface/meta-llama/Llama-3.1-8B"],
+  ["pkg:huggingface/stanfordnlp/imdb?type=dataset", {}, "pkg:huggingface/stanfordnlp/imdb?type=dataset"],
+  ["meta-llama/Llama-3.1-8B", { type: "huggingface" }, "pkg:huggingface/meta-llama/Llama-3.1-8B"],
+  ["gpt2", { type: "huggingface" }, "pkg:huggingface/gpt2"],
+  ["stanfordnlp/imdb", { type: "huggingface-dataset" }, "pkg:huggingface/stanfordnlp/imdb?type=dataset"],
+];
+
+for (const [input, options, purl] of HUB_RESOLVES) {
+  test(`resolves ${input} ${JSON.stringify(options)} → ${purl}`, () => {
+    assert.deepEqual(resolveTarget(input, { ...options, manifests: ["package.json"] }), { kind: "ok", purl });
+  });
+}
+
+const HUB_REJECTED = [
+  "https://huggingface.co/meta-llama", // an organisation's page
+  "https://huggingface.co/docs/transformers", // the Hub's own pages
+  "https://huggingface.co/blog/llama31",
+  "https://huggingface.co/datasets/stanfordnlp",
+  "meta-llama/Llama-3.1-8B", // a bare owner/name needs --type
+];
+
+for (const input of HUB_REJECTED) {
+  test(`rejects ${JSON.stringify(input)} as a Hugging Face subject`, () => {
+    assert.equal(resolveTarget(input, { manifests: ["package.json"] }).kind, "rejected");
+  });
+}
+
+test("a bare Hugging Face name must be one the Hub allows", () => {
+  for (const name of ["a/b/c", "-x/y", "x/y.", "x/a--b", "x/a..b", "x\\y", "x:y", "..", "", `x/${"a".repeat(97)}`]) {
+    assert.equal(resolveTarget(name, { type: "huggingface" }).kind, "rejected", name);
+  }
+});
+
+test("a Space is rejected with a message that says Spaces are out", () => {
+  for (const input of ["https://huggingface.co/spaces/gradio/hello", "pkg:huggingface/gradio/hello?type=space"]) {
+    const r = resolveTarget(input);
+    assert.equal(r.kind, "rejected");
+    assert.match(r.kind === "rejected" ? r.reason : "", /Spaces are apps/);
+  }
+});
+
+test("a model and a dataset with the same id have different file names", () => {
+  assert.equal(fileNameFor("pkg:huggingface/meta-llama/Llama-3.1-8B"), "huggingface--meta-llama--llama-3.1-8b.md");
+  assert.equal(fileNameFor("pkg:huggingface/stanfordnlp/imdb?type=dataset"), "huggingface-dataset--stanfordnlp--imdb.md");
+  assert.equal(fileNameFor("pkg:huggingface/stanfordnlp/imdb"), "huggingface--stanfordnlp--imdb.md");
+  assert.equal(fileNameFor("pkg:huggingface/gpt2"), "huggingface--gpt2.md");
+});
+
+test("subjectType names a dataset apart from a model, and every other type as its PURL does", () => {
+  assert.equal(subjectType("pkg:huggingface/stanfordnlp/imdb?type=dataset"), "huggingface-dataset");
+  assert.equal(subjectType("pkg:huggingface/meta-llama/Llama-3.1-8B"), "huggingface");
+  assert.equal(subjectType("pkg:huggingface/gpt2"), "huggingface");
+  assert.equal(subjectType("pkg:npm/%40playwright/cli"), "npm");
+  assert.equal(subjectType("pkg:github/microsoft/playwright-cli"), "github");
+  assert.equal(subjectType(null), "");
+  assert.equal(subjectType("not a purl"), "");
 });
