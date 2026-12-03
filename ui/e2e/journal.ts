@@ -207,6 +207,7 @@ export function startMagpie(j: Journal, options: { fakeGithub?: boolean; noProje
   // that holds gh, so the app shows "not connected" here as on a fresh machine.
   delete env.GITHUB_TOKEN;
   delete env.GH_TOKEN;
+  delete env.HF_TOKEN; // nor a Hugging Face token (decision 0073)
   if (options.fakeToken && options.fakeGithub) env.GITHUB_TOKEN = "ghp_e2eFakeToken";
   if (options.githubLogin) env.MAGPIE_E2E_GITHUB_LOGIN = options.githubLogin;
   hideGh(env, j.root);

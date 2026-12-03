@@ -19,7 +19,7 @@ export type { GraphJson, NoteJson, NoteListJson, NotePreviewJson, SettingsJson, 
 export type Scope = "personal" | "project";
 export type Address = { id: string } | { file: string };
 export type RecallJson = { matches: Omit<RecallMatch, "name">[]; error?: string };
-export type PackageType = "npm" | "pypi" | "cargo";
+export type PackageType = "npm" | "pypi" | "cargo" | "huggingface" | "huggingface-dataset"; // a bare name's type (decision 0073)
 
 const TOKEN = document.querySelector<HTMLMetaElement>('meta[name="magpie-token"]')?.content ?? "";
 

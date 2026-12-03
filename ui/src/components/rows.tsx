@@ -3,6 +3,7 @@
 // an inbox note.
 import { Fragment } from "react";
 import type { NoteSummary } from "../../../src/core/documents.ts";
+import { subjectType } from "../../../src/core/subject-type.ts";
 import type { Scope, SearchResult } from "../api.ts";
 import { avoidMark } from "../logic/schema.ts";
 import { whyLine } from "../logic/search.ts";
@@ -10,7 +11,7 @@ import type { SuggestItem } from "../logic/suggest.ts";
 import { visible } from "../logic/text.ts";
 import { AlternativeName, StatusBadge } from "./common.tsx";
 
-const typeOf = (id: string | null) => id?.match(/^pkg:([^/]+)/)?.[1] ?? "";
+const typeOf = subjectType; // a Hugging Face dataset shows as huggingface-dataset (decision 0073)
 
 export function NoteRow({ note, showInbox }: { note: NoteSummary; showInbox: boolean }) {
   const name = visible(note.name ?? note.file);

@@ -17,8 +17,9 @@
 // except FAILING, which answers 404 as a deleted repository does. /user/starred answers 130 stars
 // (fixtures/github/starred.json, padded by fake-stars.ts), and /user the login in
 // MAGPIE_E2E_GITHUB_LOGIN (default octo-dev, who owns none of them). Every other path is a 404 (no file list,
-// no README: the note is saved with a warning).
-import { recorded } from "../../src/core/fixtures/fake-fetch.ts";
+// no README: the note is saved with a warning). huggingface.co answers from the recorded Hub
+// (src/core/fixtures/huggingface/hub.json); a model or dataset not in it is a 404.
+import { fakeFetch, recorded, recordedHub } from "../../src/core/fixtures/fake-fetch.ts";
 import { fakeStars, starredItems } from "../../src/core/fixtures/fake-stars.ts";
 
 const starred = fakeStars({ items: starredItems(130), login: process.env.MAGPIE_E2E_GITHUB_LOGIN || undefined });
@@ -51,8 +52,11 @@ const waited = new Set<string>(); // the "shortwait" queries already limited onc
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
 
-globalThis.fetch = (async (input: string | URL | Request) => {
+const hub = fakeFetch(recordedHub()); // huggingface.co: the recorded models and dataset (decision 0073)
+
+globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
   const url = new URL(String(input));
+  if (url.hostname === "huggingface.co") return hub(input, init);
   if (url.pathname === "/search/repositories") {
     const q = url.searchParams.get("q") ?? "";
     if (q.includes("offline")) throw new TypeError("fetch failed");

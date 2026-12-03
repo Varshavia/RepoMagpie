@@ -22,6 +22,8 @@ import { ReviewForm } from "./ReviewForm.tsx";
 export const Delete = lazyPart(() => import("./later.ts").then((m) => m.DeleteDialog));
 // Shown only after "Copy to this project".
 const Adopt = lazyPart(() => import("./later.ts").then((m) => m.AdoptPanel));
+// Only a Hugging Face note's page shows it (decision 0073).
+const Hub = lazyPart(() => import("./later.ts").then((m) => m.HubDetails));
 
 // What a [[link]] in the note needs: the note's resolved links, and where a click goes.
 const Links = createContext<{ journal: Scope; links: NoteJson["links"]; open: (id: string) => void; add: (target: string) => void; search: (name: string) => void } | null>(null);
@@ -471,6 +473,11 @@ export function NotePane(props: NotePaneProps) {
             onDismiss={note.id && note.version && !note.read_only ? (d, next) => void dismissDomain(d, next) : null}
             busy={saving}
           />
+          {note.id?.startsWith("pkg:huggingface/") ? (
+            <LazyFrame fallback={null}>
+              <Hub.Part frontmatter={fm} />
+            </LazyFrame>
+          ) : null}
           <div className="actions">
             {url && externalHref(url) ? (
               <a className="button secondary" href={externalHref(url) ?? undefined} target="_blank" rel="noreferrer">

@@ -1,6 +1,6 @@
 // Form fields shared by Add, Import, Check a package and the tag editor.
 import { useId } from "react";
-import type { PackageType, Scope } from "../api.ts";
+import type { Scope } from "../api.ts";
 import { Icon } from "../icons.tsx";
 import { withItem } from "../logic/edits.ts";
 import { visible } from "../logic/text.ts";
@@ -64,23 +64,6 @@ export function JournalChoice({ value, onChange, project }: { value: Scope; onCh
           Start <code>repomagpie ui</code> inside a git project to use its journal.
         </p> : null}
       {value === "project" && project === "new" ? <p className="field-help">This project has no journal yet; saving creates .magpie/ at its root.</p> : null}
-    </div>
-  );
-}
-
-export function TypeChoice({ value, onChange }: { value: PackageType | ""; onChange: (type: PackageType | "") => void }) {
-  const id = useId();
-  return (
-    <div className="field">
-      <label className="field-label" htmlFor={id}>
-        Type of a bare name
-      </label>
-      <select id={id} name="type" className="select" value={value} onChange={(e) => onChange(e.target.value as PackageType | "")}>
-        <option value="">From the project's manifests</option>
-        <option value="npm">npm</option>
-        <option value="pypi">pypi</option>
-        <option value="cargo">cargo</option>
-      </select>
     </div>
   );
 }

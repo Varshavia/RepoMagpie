@@ -7,6 +7,7 @@ export { AddPage } from "./AddPage.tsx";
 export { AdoptPanel } from "./AdoptPanel.tsx";
 export { DeleteDialog } from "./DeleteDialog.tsx";
 export { FromTopicsBanner } from "./FromTopicsBanner.tsx";
+export { HubDetails } from "./HubDetails.tsx";
 export { ImportPage } from "./ImportPage.tsx";
 export { InboxTabs } from "./InboxTabs.tsx";
 export { KeyMapDialog } from "./KeyMapDialog.tsx";

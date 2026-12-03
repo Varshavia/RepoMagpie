@@ -1,6 +1,8 @@
 // Values and rules the app needs from core, which it can't bundle (core reads files).
 // schema.test.ts checks each one against core, so core stays the single source.
 
+import { subjectType } from "../../../src/core/subject-type.ts";
+
 export const KINDS = ["skill-pack", "cli", "library", "framework", "plugin", "app", "platform", "awesome-list", "template", "other"];
 
 export const DRAFT_MARKER = "<!-- magpie:draft -->";
@@ -16,9 +18,10 @@ export function readablePurl(purl: string): string {
 }
 
 // A PURL's type and its package name as people write it: pkg:npm/%40playwright/cli → npm, @playwright/cli.
+// A Hugging Face dataset's type is huggingface-dataset (decision 0073).
 export function packageLabel(purl: string): { type: string; name: string } {
   const match = readablePurl(purl).match(/^pkg:([^/]+)\/([^?#]+)/);
-  return match ? { type: match[1], name: match[2] } : { type: "", name: purl };
+  return match ? { type: subjectType(purl), name: match[2] } : { type: "", name: purl };
 }
 
 // Tags are lowercase kebab-case (note schema; core's tag list).
