@@ -23,7 +23,7 @@ import {
 } from "../core/documents.ts";
 import { emptyDiscover, runDiscover, SORTS, type DiscoverInput, type Sort } from "../core/discover.ts";
 import { canonicalDomain, DOMAIN_IDS, domainsProblem } from "../core/domains.ts";
-import type { PackageType } from "../core/identity.ts";
+import type { SubjectType } from "../core/identity.ts";
 import { KINDS } from "../core/note.ts";
 import type { Outcome } from "../core/outcome.ts";
 import { runRecall } from "../core/recall.ts";
@@ -51,17 +51,18 @@ export type Handler = (request: ApiRequest) => ApiReply | Promise<ApiReply>;
 
 const STATUS: Record<Outcome, number> = { ok: 200, usage: 400, failed: 422, "not-found": 404, conflict: 409 };
 const SCOPES = ["personal", "project"] as const;
-const TYPES = ["npm", "pypi", "cargo"] as const;
+const TYPES = ["npm", "pypi", "cargo", "huggingface", "huggingface-dataset"] as const;
 type Scope = (typeof SCOPES)[number];
 
 const reply = ({ outcome, document }: { outcome: Outcome; document: unknown }): ApiReply => ({ status: STATUS[outcome], document });
 const bad = (document: object, error: string): ApiReply => ({ status: 400, document: { ...document, error } });
 
 const JOURNAL = "journal must be personal or project.";
+const TYPE = "type must be npm, pypi, cargo, huggingface or huggingface-dataset.";
 const DEFAULT_SELECTION: StarSelection = { limit: DEFAULT_LIMIT, languages: [], topics: [], since: null, own: false };
 const scope = (value: unknown): Scope | null => (SCOPES as readonly unknown[]).includes(value) ? (value as Scope) : null;
-const type = (value: unknown): PackageType | undefined | null =>
-  value === undefined || value === null ? undefined : (TYPES as readonly unknown[]).includes(value) ? (value as PackageType) : null;
+const type = (value: unknown): SubjectType | undefined | null =>
+  value === undefined || value === null ? undefined : (TYPES as readonly unknown[]).includes(value) ? (value as SubjectType) : null;
 const optionalText = (value: unknown): string | undefined | null => (value === undefined || value === null ? undefined : typeof value === "string" ? value : null);
 const optionalTags = (value: unknown): string[] | undefined | null =>
   value === undefined || value === null ? undefined : Array.isArray(value) && value.every((tag) => typeof tag === "string" && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(tag)) ? value : null;
@@ -193,7 +194,7 @@ export function endpoints(context: Context, open: (path: string) => Promise<void
         const text = optionalText(body.text);
         if (text === null) return bad(empty, "text must be your Verdict, in one line.");
         const packageType = type(body.type);
-        if (packageType === null) return bad(empty, "type must be npm, pypi or cargo.");
+        if (packageType === null) return bad(empty, TYPE);
         const tags = optionalTags(body.tags);
         if (tags === null) return bad(empty, "tags must be a list of lowercase kebab-case tags, such as [\"browser-automation\"].");
         const items = itemsProblem("use_when", body.use_when) ?? itemsProblem("avoid_when", body.avoid_when);
@@ -239,7 +240,7 @@ export function endpoints(context: Context, open: (path: string) => Promise<void
         if (!to) return bad({ ...emptyPreview("personal"), journal: null }, JOURNAL);
         if (typeof body.target !== "string") return bad(emptyPreview(to), "target must be a package name, a PURL or a URL.");
         const packageType = type(body.type);
-        if (packageType === null) return bad(emptyPreview(to), "type must be npm, pypi or cargo.");
+        if (packageType === null) return bad(emptyPreview(to), TYPE);
         return reply(await previewNote({ target: body.target, type: packageType, to }, context));
       },
     },
@@ -313,7 +314,8 @@ export function endpoints(context: Context, open: (path: string) => Promise<void
         const empty = { id: null, from: null, to: null, install: null, install_choices: [] };
         if (typeof body.target !== "string") return bad(empty, "target must be a package name or a PURL.");
         const packageType = type(body.type);
-        if (packageType === null) return bad(empty, "type must be npm, pypi or cargo.");
+        // adopt copies a note found by a package name: a Hugging Face model or dataset is found by its PURL.
+        if (packageType === null || packageType === "huggingface" || packageType === "huggingface-dataset") return bad(empty, "type must be npm, pypi or cargo.");
         return reply(await runAdopt({ target: body.target, type: packageType }, context, undefined, "app"));
       },
     },
@@ -389,7 +391,7 @@ export function endpoints(context: Context, open: (path: string) => Promise<void
         const packages = query.getAll("package");
         if (!packages.length) return bad({ matches: [] }, "Give at least one package.");
         const packageType = type(query.get("type"));
-        if (packageType === null) return bad({ matches: [] }, "type must be npm, pypi or cargo.");
+        if (packageType === null) return bad({ matches: [] }, TYPE);
         return { status: 200, document: runRecall(packages, packageType, context).document };
       },
     },

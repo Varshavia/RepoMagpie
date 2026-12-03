@@ -15,6 +15,11 @@ export function recorded(...names: string[]): Record<string, unknown> {
   return all;
 }
 
+// The recorded Hugging Face Hub responses (huggingface/hub.json, decision 0073), keyed the same way.
+export function recordedHub(): Record<string, unknown> {
+  return JSON.parse(readFileSync(new URL("huggingface/hub.json", import.meta.url), "utf8")).responses;
+}
+
 // Answers from `responses`; anything else is a 404. `override` may answer a path differently.
 export function fakeFetch(responses: Record<string, unknown>, calls: Call[] = [], override?: (path: string) => Response | Promise<Response> | undefined): Fetch {
   return (async (input: string | URL | Request, init: RequestInit = {}) => {

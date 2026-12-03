@@ -69,9 +69,9 @@ export async function run(argv: string[], io: Io): Promise<number> {
   program
     .command("note")
     .description("capture a verdict in one line")
-    .argument("<name-or-url>", "a package name, a PURL, or a GitHub or registry URL")
+    .argument("<name-or-url>", "a package name, a PURL, or a GitHub, registry or Hugging Face URL")
     .argument("[text]", "your Verdict, in one line")
-    .addOption(new Option("--type <type>", "the package type of a bare name").choices(["npm", "pypi", "cargo"]))
+    .addOption(new Option("--type <type>", "the type of a bare name; a Hugging Face model or dataset needs its URL, or owner/name with --type huggingface or huggingface-dataset (a bare owner/name is never taken for one)").choices(["npm", "pypi", "cargo", "huggingface", "huggingface-dataset"]))
     .addOption(new Option("--to <journal>", "the journal to write to").choices(["personal", "project"]).default("personal"))
     .option("--alternative <target>", "a package you named to use instead: a name, a PURL or a file stem (repeatable)", (target: string, targets: string[] = []) => [...targets, target])
     .option("--use-when <text>", "when you'd use it, in your words: one item (repeatable)", (item: string, items: string[] = []) => [...items, item])
@@ -184,8 +184,8 @@ export async function run(argv: string[], io: Io): Promise<number> {
   program
     .command("recall")
     .description("show your notes before an install")
-    .argument("<package...>", "package names (a version or extras are ignored) or PURLs")
-    .addOption(new Option("--type <type>", "the package type of a bare name").choices(["npm", "pypi", "cargo"]))
+    .argument("<package...>", "package names (a version or extras are ignored), PURLs, or Hugging Face URLs")
+    .addOption(new Option("--type <type>", "the type of a bare name").choices(["npm", "pypi", "cargo", "huggingface", "huggingface-dataset"]))
     .option("--full", "show every section and every alternative of each note")
     .action(async (packages: string[], _options: unknown, command: Command) => {
       code = await (await import("./recall.ts")).recallCommand(packages, command.optsWithGlobals<RecallOptions>(), io);

@@ -14,7 +14,7 @@
             "minLength": 1,
             "maxLength": 214
           },
-          "description": "Package names (a version is ignored) or PURLs.",
+          "description": "Package names (a version is ignored), PURLs, or Hugging Face model or dataset URLs.",
           "minItems": 1
         },
         "type": {
@@ -22,9 +22,11 @@
           "enum": [
             "npm",
             "pypi",
-            "cargo"
+            "cargo",
+            "huggingface",
+            "huggingface-dataset"
           ],
-          "description": "The package type of bare names; default: from the project's manifests."
+          "description": "The type of bare names; default: from the project's manifests. huggingface or huggingface-dataset for an owner/name on the Hub."
         },
         "project": {
           "type": "string",
@@ -447,7 +449,7 @@
   {
     "name": "note",
     "title": "Record the user's Verdict, when to use or avoid it, or an alternative",
-    "description": "Records the user's own words as a note's Verdict, its Use when and Avoid when items, or names an alternative. Only with words the user said to record; never your summary. An existing Verdict is never replaced; items are added to the note's own, never replacing them. Avoid when items make RepoMagpie ask before the package is installed. Takes a package name or PURL, not a URL. When journal_created is true, tell the user .magpie/ was created and is shared with everyone on the repository once committed.",
+    "description": "Records the user's own words as a note's Verdict, its Use when and Avoid when items, or names an alternative. Only with words the user said to record; never your summary. An existing Verdict is never replaced; items are added to the note's own, never replacing them. Avoid when items make RepoMagpie ask before the package is installed. Takes a package name or PURL; of URLs, only a Hugging Face one. When journal_created is true, tell the user .magpie/ was created and is shared with everyone on the repository once committed.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -455,7 +457,7 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 214,
-          "description": "A package name, or a PURL such as pkg:npm/pdfkit."
+          "description": "A package name, a PURL such as pkg:npm/pdfkit, or a Hugging Face model or dataset URL."
         },
         "text": {
           "type": "string",
@@ -525,9 +527,11 @@
           "enum": [
             "npm",
             "pypi",
-            "cargo"
+            "cargo",
+            "huggingface",
+            "huggingface-dataset"
           ],
-          "description": "The package type of a bare name."
+          "description": "The type of a bare name; huggingface or huggingface-dataset for an owner/name on the Hub."
         },
         "to": {
           "type": "string",

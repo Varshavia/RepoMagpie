@@ -6,7 +6,8 @@ import { basename, dirname, join } from "node:path";
 import { captureNote, type Capture, type Items } from "./capture.ts";
 import { fetchRepository, type Fetch, type RepoMetadata } from "./github.ts";
 import { githubAuth, type GitHubAuth } from "./github-auth.ts";
-import { fileNameClash, fileNameFor, resolveTarget, type PackageType } from "./identity.ts";
+import { fetchHub } from "./huggingface.ts";
+import { fileNameClash, fileNameFor, resolveTarget, type PackageType, type SubjectType } from "./identity.ts";
 import { parseImport, type SkippedLine } from "./import.ts";
 import {
   appendTags,
@@ -121,9 +122,24 @@ export function knownTags(notes: NoteEntry[], tagList: readonly string[], path: 
 // the same state as a real run. `known`, when given, ranks a new note's topics in place of the
 // journal's (a bulk run keeps one, decision 0068): its tagList must be `tagList`.
 export async function saveItem(journal: Journal, notes: NoteEntry[], item: Item, context: Context, dryRun = false, tagList = journalTagList(journal.path), known?: KnownTags): Promise<ItemResult> {
-  const entry = noteFor(notes, item.purl);
+  // A Hugging Face model or dataset: the Hub first, as its answer names the canonical id the note is
+  // kept under (decision 0073). A repository the Hub doesn't have fails; any other problem is a warning.
+  let hubWarnings: string[] = [];
+  if (item.purl.startsWith("pkg:huggingface/") && !item.metadata) {
+    const fetched = await fetchHub(item.purl, { fetch: context.fetch, token: context.env.HF_TOKEN?.trim() || undefined });
+    if (fetched.ok) {
+      item = { ...item, purl: fetched.purl, metadata: fetched.metadata };
+      hubWarnings = fetched.warnings;
+    } else if (fetched.problem.kind === "not-found" || fetched.problem.kind === "auth") {
+      return { id: item.purl, path: null, result: "failed", name: null, status: null, error: fetched.problem.message, warnings: [], notices: [], text: null, alternatives: { added: [], present: [] }, tagsMdAdded: [], items: { changed: [], draftsReplaced: [], present: [] }, asksFirst: false, domainsAdded: [] };
+    } else {
+      const known = noteFor(notes, item.purl) ?? sameHubId(notes, item.purl);
+      hubWarnings = [`Couldn't fetch Hugging Face metadata: ${fetched.problem.message} ${known ? "The note's Hub fields were not refreshed." : "The note was saved without it."}`];
+    }
+  }
+  const entry = noteFor(notes, item.purl) ?? sameHubId(notes, item.purl);
   const path = entry?.path ?? join(journal.path, "notes", fileNameFor(item.purl));
-  const warnings: string[] = [];
+  const warnings: string[] = [...hubWarnings];
   const notices: string[] = [];
   const fail = (error: string, at: string | null, status: Capture["status"] = null, name: string | null = null): ItemResult =>
     ({ id: entry?.id ?? item.purl, path: at, result: "failed", name, status, error, warnings, notices, text: null, alternatives: { added: [], present: [] }, tagsMdAdded: [], items: { changed: [], draftsReplaced: [], present: [] }, asksFirst: false, domainsAdded: [] });
@@ -262,6 +278,14 @@ function planAlternatives(journal: string, notes: NoteEntry[], path: string, tex
   return plan;
 }
 
+// A Hugging Face note whose id differs only in case: the Hub's ids are case-sensitive, but it finds a
+// repository whatever the case, so a lowercase URL typed offline means the note already there.
+function sameHubId(notes: NoteEntry[], purl: string): NoteEntry | undefined {
+  if (!purl.startsWith("pkg:huggingface/")) return undefined;
+  const lower = purl.toLowerCase();
+  return notes.find((entry) => entry.id?.toLowerCase() === lower);
+}
+
 export type Resolved = { ok: true; purl: string; skillPath?: string } | { ok: false; error: string };
 
 // Who reads an ambiguous name's message (decision 0058): the CLI names --type, an agent the MCP
@@ -286,7 +310,7 @@ export function notedTypes(name: string, place: Place): PackageType[] {
 // type an existing note in either journal has it under; otherwise it is ambiguous. Then a terminal
 // (`ask`) asks, npm preselected, again on an answer that isn't a type; elsewhere it fails with a
 // message for its `surface`.
-export async function resolveInput(target: string, type: PackageType | undefined, place: Place, options: { ask?: (question: string) => Promise<string>; surface?: Surface } = {}): Promise<Resolved> {
+export async function resolveInput(target: string, type: SubjectType | undefined, place: Place, options: { ask?: (question: string) => Promise<string>; surface?: Surface } = {}): Promise<Resolved> {
   const { ask, surface = "cli" } = options;
   const bare = !/^(pkg:|https?:\/\/)/i.test(target.trim());
   if (type && !bare && surface === "app") type = undefined; // the app's field is for bare names only
@@ -324,7 +348,7 @@ function ambiguousMessage(target: string, choices: readonly PackageType[], surfa
 export interface NoteRequest {
   target: string;
   text?: string;
-  type?: PackageType;
+  type?: SubjectType;
   to: Journal["scope"];
   alternatives?: string[]; // --alternative, repeatable
   useWhen?: string[]; // --use-when, repeatable: the user's own items

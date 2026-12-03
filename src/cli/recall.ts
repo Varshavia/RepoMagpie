@@ -1,15 +1,16 @@
 // magpie recall <package...> (spec §2, §5, §8): the notes for packages before an install.
 import { readFileSync } from "node:fs";
 import { sep } from "node:path";
-import type { PackageType } from "../core/identity.ts";
+import type { SubjectType } from "../core/identity.ts";
 import { readNote, stripComments } from "../core/note.ts";
 import { AVOID_MARK, runRecall, type Alternative, type RecallMatch } from "../core/recall.ts";
+import { subjectType } from "../core/subject-type.ts";
 import { clean, cleanAll, nameConcern } from "../core/text.ts";
 import { contextOf, type GlobalOptions } from "./context.ts";
 import type { Io } from "./program.ts";
 
 export interface RecallOptions extends GlobalOptions {
-  type?: PackageType;
+  type?: SubjectType;
   full?: boolean;
 }
 
@@ -45,7 +46,7 @@ interface CardOptions {
 // every section that has text and every alternative.
 function card(m: RecallMatch, options: CardOptions): string {
   const { home, color, full } = options;
-  const type = m.id.match(/^pkg:([^/]+)\//)?.[1] ?? "-";
+  const type = subjectType(m.id) || "-";
   const title = `${m.name} · ${type} · ${m.journal} journal${m.confidence === "name-only" ? " (name match only)" : ""}`;
   const verdict = m.verdict ?? `${paint(color, 33, "[inbox]")} no verdict yet`;
   const path = home && m.path.startsWith(home + sep) ? `~${m.path.slice(home.length)}` : m.path;

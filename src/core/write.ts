@@ -8,8 +8,9 @@ import { alternativeLinks, findLinks } from "./links.ts";
 import { DRAFT_MARKER, KINDS, readNote, SECTION_NAMES, sectionItems, stripComments, YAML_LIMITS, type SectionName } from "./note.ts";
 import { CAPS, cut } from "./text.ts";
 
-export type ToolField = "id" | "name" | "url" | "language" | "license" | "topics" | "packages" | "explored" | "adopted";
-const TOOL_FIELDS: readonly string[] = ["id", "name", "url", "language", "license", "topics", "packages", "explored", "adopted"];
+// task, downloads, likes and modified: a Hugging Face note's own (decision 0073).
+export type ToolField = "id" | "name" | "url" | "language" | "license" | "topics" | "packages" | "task" | "downloads" | "likes" | "modified" | "explored" | "adopted";
+const TOOL_FIELDS: readonly string[] = ["id", "name", "url", "language", "license", "topics", "packages", "task", "downloads", "likes", "modified", "explored", "adopted"];
 const SET_ONCE = new Set(["explored", "adopted"]);
 
 export interface EditResult {
@@ -31,6 +32,7 @@ export interface NewNote {
   license?: string;
   topics?: string[];
   packages?: string[];
+  hub?: { task: string | null; downloads: number | null; likes: number | null; modified: string | null }; // a Hugging Face note's own fields
   adopted?: string;
   starred?: string; // the date the user starred the repository on GitHub (decision 0068); only from import --stars
   tried?: boolean;
@@ -57,6 +59,7 @@ export function renderNote(note: NewNote): string {
     ["license", note.license ?? null],
     ["topics", note.topics ?? []],
     ["packages", note.packages ?? []],
+    ...(note.hub ? (Object.entries(note.hub) as [string, unknown][]).filter(([, value]) => value !== null) : []),
     ["explored", note.explored],
     ...(note.adopted ? [["adopted", note.adopted] as [string, unknown]] : []),
     ...(note.starred ? [["starred", note.starred] as [string, unknown]] : []),
@@ -92,7 +95,7 @@ export function renderNote(note: NewNote): string {
 // Sets tool-owned frontmatter fields. Only the changed values' text is replaced; new keys are
 // added at the end of the frontmatter. explored and adopted are set once; a known licence is
 // never replaced with "unknown". A note whose frontmatter can't be read is left untouched.
-export function setToolFields(text: string, values: Partial<Record<ToolField, string | string[] | null>>): EditResult {
+export function setToolFields(text: string, values: Partial<Record<ToolField, string | string[] | number | null>>): EditResult {
   return editFrontmatter(text, values, true);
 }
 

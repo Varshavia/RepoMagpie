@@ -189,6 +189,27 @@ test("with --allow-write, note records the user's words as the CLI does; a URL i
   });
 });
 
+test("note takes a Hugging Face URL, or owner/name with type, without the network; recall finds the model by URL, PURL or type (decision 0073)", async () => {
+  const box = sandbox(FILES);
+  await withClient(box, { args: ["--allow-write"], modern: true }, async (client) => {
+    const model = await client.call("note", { target: "https://huggingface.co/meta-llama/Llama-3.1-8B", text: "avoid: too slow on our CPUs" });
+    assert.equal(model.isError, undefined);
+    const document = model.structuredContent as { id: string; path: string; created: boolean; warnings: string[] };
+    assert.deepEqual([document.id, document.created], ["pkg:huggingface/meta-llama/Llama-3.1-8B", true]);
+    assert.equal(document.path, join(box.journal, "notes", "huggingface--meta-llama--llama-3.1-8b.md"));
+    assert.match(document.warnings.join("\n"), /Couldn't fetch Hugging Face metadata/);
+    const dataset = await client.call("note", { target: "stanfordnlp/imdb", type: "huggingface-dataset" });
+    assert.equal((dataset.structuredContent as { id: string }).id, "pkg:huggingface/stanfordnlp/imdb?type=dataset");
+
+    for (const args of [{ packages: ["https://huggingface.co/meta-llama/llama-3.1-8b"] }, { packages: ["pkg:huggingface/meta-llama/Llama-3.1-8B"] }, { packages: ["meta-llama/Llama-3.1-8B"], type: "huggingface" }]) {
+      const recalled = (await client.call("recall", args)).structuredContent as { matches: { id: string; confidence: string; verdict: string }[] };
+      assert.deepEqual(recalled.matches.map((m) => [m.id, m.confidence, m.verdict]), [["pkg:huggingface/meta-llama/Llama-3.1-8B", "exact", "avoid: too slow on our CPUs"]], JSON.stringify(args));
+    }
+    const space = await client.call("note", { target: "https://huggingface.co/spaces/gradio/hello" });
+    assert.match(String(space.structuredContent?.error), /Spaces are apps/);
+  });
+});
+
 test("note's use_when and avoid_when: the user's items as the CLI writes them; an existing Verdict stays; caps refuse before any work", async () => {
   const box = sandbox(FILES);
   const twin = sandbox(FILES);

@@ -1,12 +1,12 @@
 // magpie note <name-or-url> ["text"] (spec §2): the human output of core's runNote.
 import { exitCode } from "../core/outcome.ts";
 import { runNote, type Journal } from "../core/save.ts";
-import type { PackageType } from "../core/identity.ts";
+import type { SubjectType } from "../core/identity.ts";
 import { contextOf, plainIo, type GlobalOptions } from "./context.ts";
 import type { Io } from "./program.ts";
 
 export interface NoteOptions extends GlobalOptions {
-  type?: PackageType;
+  type?: SubjectType;
   to: Journal["scope"];
   alternative?: string[];
   useWhen?: string[];

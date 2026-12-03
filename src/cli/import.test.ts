@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, parse } from "node:path";
-import { fakeFetch, recorded } from "../core/fixtures/fake-fetch.ts";
+import { fakeFetch, recorded, recordedHub } from "../core/fixtures/fake-fetch.ts";
 import type { Fetch } from "../core/github.ts";
 import { PASTE } from "../core/fixtures/import-paste.ts";
 import { readNote, validate } from "../core/note.ts";
@@ -259,4 +259,20 @@ test("a pasted list: bare URLs, numbered lines, links, bullets and names in back
   assert.doesNotMatch(r.err, /^line (1|9): /m);
   assert.match(r.err, /^5 created, 0 updated, 0 unchanged, 0 failed, 3 skipped\.$/m);
   assert.equal(readNote(readFileSync(box.note("npm--pdfkit.md"), "utf8")).verdict, "avoid for large reports");
+});
+
+test("a Hugging Face model's and dataset's URLs import with the Hub's metadata (decision 0073)", async () => {
+  const box = sandbox({ "project/package.json": "{}" });
+  const lines = ["- https://huggingface.co/openai-community/gpt2 — verdict: fine for tests", "- https://huggingface.co/datasets/stanfordnlp/imdb"];
+  const r = await magpie(box, ["import", importFile(box, lines), "--json"], { fetch: fakeFetch(recordedHub()) });
+  assert.equal(r.code, 0, r.err);
+  assert.deepEqual((JSON.parse(r.out) as { items: { id: string; result: string }[] }).items.map((i) => [i.id, i.result]), [
+    ["pkg:huggingface/openai-community/gpt2", "created"],
+    ["pkg:huggingface/stanfordnlp/imdb?type=dataset", "created"],
+  ]);
+  const gpt2 = readNote(readFileSync(box.note("huggingface--openai-community--gpt2.md"), "utf8"));
+  assert.equal(gpt2.frontmatter.task, "text-generation");
+  assert.equal(gpt2.verdict, "fine for tests");
+  valid(box.note("huggingface--openai-community--gpt2.md"));
+  valid(box.note("huggingface-dataset--stanfordnlp--imdb.md"));
 });
