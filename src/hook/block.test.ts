@@ -73,6 +73,12 @@ const WITHOUT: Record<string, string> = { "claude-code": "ask", codex: "deny", "
 const BLOCK_ON = { "project/.magpie/settings.json": '{ "block_mode": true }\n' };
 
 for (const agent of Object.keys(AGENTS)) {
+  test(`${agent}: block mode stops hf download of a model the project noted to avoid (decision 0073)`, () => {
+    const llama = note({ id: "pkg:huggingface/meta-llama/Llama-3.1-8B", verdict: "avoid: licence too strict for us" });
+    const w = world({ "project/.magpie/notes/huggingface--meta-llama--llama-3.1-8b.md": llama, ...BLOCK_ON });
+    assert.equal(answer(agent, AGENTS[agent].run(w, "hf download meta-llama/Llama-3.1-8B")), "deny");
+  });
+
   test(`${agent}: block mode on denies a project avoid note every time, with no retry pass`, () => {
     const w = world({ "project/.magpie/notes/npm--moment.md": MOMENT, ...BLOCK_ON });
     const { run } = AGENTS[agent];

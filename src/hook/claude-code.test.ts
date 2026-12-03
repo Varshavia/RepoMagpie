@@ -101,6 +101,20 @@ test("a personal avoid note asks: the reason says you noted it, and the agent ge
   });
 });
 
+test("a Hugging Face model noted to avoid asks before hf download; a dataset of the same id matches by name only and never asks (decision 0073)", () => {
+  const llama = note({ id: "pkg:huggingface/meta-llama/Llama-3.1-8B", name: "meta-llama/Llama-3.1-8B", verdict: "avoid: too slow on our CPUs" });
+  const w = world({ "journal/notes/huggingface--meta-llama--llama-3.1-8b.md": llama });
+  for (const command of ["hf download meta-llama/Llama-3.1-8B", "huggingface-cli download meta-llama/llama-3.1-8b config.json"]) {
+    const out = w.run(command);
+    assert.equal(out?.hookSpecificOutput.permissionDecision, "ask", command);
+    assert.match(out?.hookSpecificOutput.permissionDecisionReason, /^RepoMagpie: you noted to avoid meta-llama\/(Llama-3\.1-8B|llama-3\.1-8b) \(personal journal\)/);
+  }
+  const dataset = w.run("hf download meta-llama/Llama-3.1-8B --repo-type dataset");
+  assert.equal(dataset?.hookSpecificOutput.permissionDecision, undefined);
+  assert.match(dataset?.systemMessage, /name match only/);
+  assert.equal(w.run("hf download meta-llama/Llama-3.1-8B --repo-type space"), null);
+});
+
 test("a project avoid note asks too, and says the project's journal says so, written by its contributors", () => {
   const w = world({ "project/.magpie/notes/npm--pdfkit.md": PDFKIT });
   const path = `"${join(w.project, ".magpie", "notes", "npm--pdfkit.md")}"`; // a project note's path is quoted

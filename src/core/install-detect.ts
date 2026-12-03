@@ -4,7 +4,10 @@
 // chains (&&, ||, ;, |), quotes, line continuations (\ and `), $( ... ), redirections, prefixes
 // such as sudo or env, and nested shells (bash -c "..."). Best effort: commands built at runtime
 // are not seen. Pure: no file system, no printing.
-import { normalizePackage, type PackageType } from "./identity.ts";
+import { isHubType, normalizePackage, type SubjectType } from "./identity.ts";
+
+// A Hugging Face download (decision 0073) counts as an install: its type is huggingface or huggingface-dataset.
+type PackageType = SubjectType;
 
 export interface Install {
   type: PackageType;
@@ -121,6 +124,9 @@ const UV_VALUES = ["-r", "--requirements", "-c", "--constraints", "--overrides",
 // value-taking form is --no-binary-package — and no --only-binary at all
 // (docs.astral.sh/uv/reference/cli), so a word after either is a package name.
 const UV_ADD_VALUES = UV_VALUES.filter((flag) => flag !== "--no-binary" && flag !== "--only-binary");
+// hf download and huggingface-cli download (huggingface.co/docs/huggingface_hub/guides/cli).
+const HF_VALUES = ["--repo-type", "--revision", "--include", "--exclude", "--cache-dir", "--local-dir", "--token", "--max-workers",
+  "--local-dir-use-symlinks", "--etag-timeout", "--format"];
 const CARGO_VALUES = ["-F", "--features", "-p", "--package", "--git", "--branch", "--tag", "--rev", "--path", "--registry", "--rename",
   "--target", "--manifest-path", "--lockfile-path", "--config", "-Z", "--base", "--color"];
 
@@ -198,7 +204,22 @@ function packagesOf(name: string, args: string[], action: Action = "install"): {
     const p = positionals(args, CARGO_VALUES).filter((word) => !word.startsWith("+")); // +nightly
     return is(p[0], verbs.cargo) ? { type: "cargo", words: p.slice(1) } : null;
   }
+  if ((name === "hf" || name === "huggingface-cli") && action === "install") return hubDownload(args);
   return null;
+}
+
+// hf download <repo-id> [files...] [--repo-type model|dataset|space]: the repository only, the words
+// after it are file names. hf://datasets/<id>@<rev> names the type itself. A Space isn't a subject
+// (decision 0073), so it is never looked up.
+function hubDownload(args: string[]): { type: PackageType; words: string[] } | null {
+  const p = positionals(args, HF_VALUES);
+  if (lower(p[0]) !== "download" || !p[1]) return null;
+  const flag = args.findIndex((a) => a === "--repo-type" || a.startsWith("--repo-type="));
+  const repoType = flag === -1 ? "model" : lower(args[flag].includes("=") ? args[flag].slice(args[flag].indexOf("=") + 1) : args[flag + 1]);
+  const uri = p[1].match(/^hf:\/\/(?:(datasets|spaces|models)\/)?([^@]+)(?:@.*)?$/i);
+  const kind = uri ? (lower(uri[1]) === "datasets" ? "dataset" : lower(uri[1]) === "spaces" ? "space" : "model") : repoType;
+  if (kind !== "model" && kind !== "dataset") return null;
+  return { type: kind === "dataset" ? "huggingface-dataset" : "huggingface", words: [uri ? uri[2].replace(/\/$/, "") : p[1]] };
 }
 
 // A manager's name as a command: its file name, lowercased, without a Windows extension, and, for
@@ -217,6 +238,7 @@ function ran(args: string[], action: Action): { type: PackageType; words: string
 
 // A registry package as written, or null for a path, URL, git source, tarball or other non-name.
 function registryName(word: string, type: PackageType): string | null {
+  if (isHubType(type)) return /^[\w.-]+(\/[\w.-]+)?$/.test(word) && !/^[.-]/.test(word) ? word : null; // owner/name, or a name alone
   if (/^[.~/\\]/.test(word) || /^[a-z][\w+.-]*:/i.test(word) || /\.(tgz|tar|tar\.gz|tar\.bz2|zip|whl)$/i.test(word)) return null;
   if (type === "npm") {
     // An npm alias, my-alias@npm:real@2 or @x/y@npm:real, installs "real".
