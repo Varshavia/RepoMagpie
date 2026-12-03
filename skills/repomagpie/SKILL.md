@@ -1,6 +1,6 @@
 ---
 name: repomagpie
-description: Reads and records the user's own notes on dependencies and tools with RepoMagpie's MCP tools or its repomagpie CLI. Use before adding or installing any package (npm, pnpm, yarn, bun, pip, uv, cargo), when the user asks what they have or know for a task ("what do I have for browser testing?"), when choosing libraries or tools for a project, when the user gives an opinion on a tool worth remembering, and at the end of a task that chose, replaced or dropped a dependency.
+description: Reads and records the user's own notes on dependencies and tools with RepoMagpie's MCP tools or its repomagpie CLI. Use before adding or installing any package (npm, pnpm, yarn, bun, pip, uv, cargo) or picking or downloading a Hugging Face model or dataset, when the user asks what they have or know for a task ("what do I have for browser testing?"), when choosing libraries or tools for a project, when the user gives an opinion on a tool worth remembering, and at the end of a task that chose, replaced or dropped a dependency.
 license: MIT
 compatibility: Needs the repomagpie MCP server, or a shell and the repomagpie command; both come from the npm package repomagpie (source and releases at github.com/Varshavia/RepoMagpie; Node.js 22.12 or later).
 metadata:
@@ -36,6 +36,7 @@ Before you install or add a package (an install command, or a new entry in a man
 repomagpie recall <package>... --json
 ```
 
+- **Hugging Face models and datasets count too.** Before you pick one, download it (`hf download`, `huggingface-cli download`) or write code that loads it (`from_pretrained(...)`, `load_dataset(...)`), recall it by its URL (`https://huggingface.co/<owner>/<name>`, a dataset's under `/datasets/`) or by `<owner>/<name> --type huggingface` (`huggingface-dataset` for a dataset). A bare `<owner>/<name>` without the type is never taken for one. To choose one for a task, search first: `repomagpie search "embedding model" --json`.
 - No match: go ahead. Say nothing about RepoMagpie.
 - A match: tell the user in one or two lines what their note says: the name, the journal, the `verdict` (or that the note is in the inbox), and `avoid_when` when it has items. A match with `confidence` `"name-only"` is a note on a package of the same name under another type; say so.
 - **An avoid note asks first.** When an `"exact"` match's `verdict` starts with "avoid", or its `avoid_when` has items, show the note and ask the user before installing. Install only if they say yes. A `"name-only"` match never asks; it only informs.

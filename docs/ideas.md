@@ -45,7 +45,7 @@ The product's category moved:
 | 15 | Multiplayer and team sync | Visibility built (README, app, doctor); sync stays git | 0.2 | H3: the project journal exists; visibility was the gap |
 | 16 | A community hub and registry | Candidate | after the tester round | Sharing journals; prompt-injection risk |
 | 17 | Measuring skill compliance | Built for Claude Code and Gemini CLI (`evals/skill/`); no results yet | 0.2 | Turns "as well as the agent follows the skill" into a number |
-| 18 | Hugging Face notes | Candidate | after the tester round | Models and datasets are dependencies too |
+| 18 | Hugging Face notes | **Built** ([decision 0073](decisions/0073-hugging-face-models-and-datasets.md)); three follow-ups are candidates | 0.6 | Models and datasets are dependencies too |
 | 19 | Discover | **Built** ([decision 0045](decisions/0045-discover.md)); kind accuracy done ([decision 0047](decisions/0047-kind-rules-measured.md)); six follow-ups are candidates | 0.2 | Finding what to note, not only noting what you found |
 | 20 | The note view's editors, loaded later | Candidate | when the first files need room | The next way to make the app's first files smaller ([decision 0048](decisions/0048-the-first-load-line-measured.md)) |
 | 21 | Graph positions across reloads | Candidate | when a warm open feels slow | A reload drawn at once: 965 → about 450 ms at 2,000 notes ([decision 0049](decisions/0049-the-graph-opens-faster.md)) |
@@ -313,7 +313,7 @@ Checked 2026-10-03 against each client's documentation. Hook support is not univ
 - **Options:** a PURL type for Hugging Face (check the PURL spec's list of types first); a name in RepoMagpie's own form if there is none.
 - **Risks:** an identity that differs from what other tools use.
 - **What decides it:** users noting models and datasets by hand already.
-- **Status:** candidate, after the tester round.
+- **Status:** built (2026-12-03, `feat/hugging-face`, [decision 0073](decisions/0073-hugging-face-models-and-datasets.md)): the PURL spec's `huggingface` type, with `?type=dataset` for a dataset; models and datasets, not Spaces. Its follow-ups (Discover for the Hub, importing likes, model ids from code) are on the [roadmap](roadmap.md#hugging-face-models-and-datasets-feathugging-face).
 
 ## 19. Discover
 

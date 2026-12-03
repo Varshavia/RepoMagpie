@@ -82,7 +82,7 @@ repomagpie note pdfkit "avoid: async streams painful; use puppeteer" --type npm 
 repomagpie note https://github.com/microsoft/playwright-cli "use for agent browser tests" --use-when "an agent checks a web UI"
 ```
 
-Bir GitHub URL'si deponun lisansını, konularını (topics) ve ajan skill'lerini de çeker; `--use-when` ise notu sonra neye ihtiyacın olduğuyla bulmanı sağlar. Token olmadan GitHub saatte 60 isteğe izin verir. Sınırı yükseltmek için GitHub CLI ile giriş yap (`gh auth login`): RepoMagpie onun girişini kullanır. Ya da `GITHUB_TOKEN` veya `GH_TOKEN` ayarla. Ajanın da bir işin sonunda, bir kararı senin nedeninle kaydetmeyi bir kez önerir.
+Bir GitHub URL'si deponun lisansını, konularını (topics) ve ajan skill'lerini de çeker; `--use-when` ise notu sonra neye ihtiyacın olduğuyla bulmanı sağlar. Token olmadan GitHub saatte 60 isteğe izin verir. Sınırı yükseltmek için GitHub CLI ile giriş yap (`gh auth login`): RepoMagpie onun girişini kullanır. Ya da `GITHUB_TOKEN` veya `GH_TOKEN` ayarla. Bir Hugging Face modeli ya da veri kümesi de olur: `repomagpie note https://huggingface.co/openai-community/gpt2` onun kartını, lisansını, görevini, indirme ve beğeni sayılarını çeker; hook da `hf download` komutunu bir kurulum gibi denetler. Erişimi kısıtlı (gated) olanlar `HF_TOKEN` ister. Ajanın da bir işin sonunda, bir kararı senin nedeninle kaydetmeyi bir kez önerir.
 
 GitHub'da yıldızladığın depolar mı var? `repomagpie import --stars` bir şey yazmadan önce neyi içe aktaracağını gösterir:
 
@@ -192,6 +192,7 @@ Eklenti için de npm kurulumu için de aynıdır. Her ayrıntı [SECURITY.md](..
 - **MCP sunucusu**, ajanın açık olduğu sürece çalışır. Ajan onu başlatır ve onunla stdin ve stdout üzerinden konuşur: port yok, ağ isteği yok. Araçları günlüklerini okur; `note` aracı, yalnızca sen açtığında, Verdict'ini yazar.
 - **Senin çalıştırdığın komutlar:**
   - GitHub'ın API'si (`api.github.com`), salt okuma GET istekleriyle: `repomagpie note`'a, `import`'a ya da uygulamanın Add sayfasına bir GitHub deposu verdiğinde, `repomagpie discover` ya da uygulamanın Discover sayfasıyla aradığında ve yıldızlarını içe aktardığında (`repomagpie import --stars` ya da uygulamanın Import sayfası). Bunlar o deponun adını, aramanı ya da yıldızlarını okuduğun kullanıcı adını, varsa GitHub token'ını gönderir, notlarını asla göndermez.
+  - Hugging Face Hub (`huggingface.co`), salt okuma GET istekleriyle: `repomagpie note`'a, `import`'a ya da uygulamanın Add sayfasına bir Hugging Face modeli ya da veri kümesi verdiğinde. Bunlar onun adını ve ayarladıysan `HF_TOKEN`'ı gönderir, notlarını asla göndermez. Hook ona hiç bağlanmaz.
   - `gh auth token`, bir kez: bunlardan biri ya da `doctor` bir token'a ihtiyaç duyduğunda ve ne `GITHUB_TOKEN` ne de `GH_TOKEN` ayarlı olduğunda.
   - `repomagpie setup`, sen onay verdikten sonra girdilerini eklemek ya da kaldırmak için ajanlarının kendi komutlarını (`claude`, `codex`, `gemini`, `code`) çalıştırır. `setup` ve `doctor`, `claude --version` çalıştırır.
   - `repomagpie ui` yalnızca `127.0.0.1` üzerinde dinler ve tarayıcını açar. Project görünümü, gösterdiği depoda yerel `git`'ini çalıştırır, fetch yapmaz.
@@ -253,7 +254,7 @@ Bir kurulumu yalnızca proje günlüğünün kaçınma notları durdurur; senin 
 <details>
 <summary><strong>RepoMagpie notlarımı bir yere gönderiyor mu?</strong></summary>
 
-Hayır. Günlüklerin makinendeki Markdown dosyalarıdır ve telemetri yoktur. Tek ağ istekleri GitHub'ın API'sine yapılan salt okuma çağrılarıdır: bir GitHub deposundan not eklediğinde, `discover` ile aradığında ya da yıldızlarını içe aktardığında. Bunlar o deponun adını, aramanı ya da yıldızlarını okuduğun kullanıcı adını, varsa GitHub token'ını (`GITHUB_TOKEN`, `GH_TOKEN` ya da GitHub CLI girişi) gönderir, notlarını asla göndermez. `repomagpie ui` yalnızca `127.0.0.1` üzerinde dinler. Ajanının okuduğu notları ajanın model sağlayıcısı da görür. [SECURITY.md](../../SECURITY.md#what-repomagpie-reads-writes-and-sends) sayfasına bak.
+Hayır. Günlüklerin makinendeki Markdown dosyalarıdır ve telemetri yoktur. Tek ağ istekleri GitHub'ın API'sine yapılan salt okuma çağrılarıdır: bir GitHub deposundan not eklediğinde, `discover` ile aradığında ya da yıldızlarını içe aktardığında. Bunlar o deponun adını, aramanı ya da yıldızlarını okuduğun kullanıcı adını, varsa GitHub token'ını (`GITHUB_TOKEN`, `GH_TOKEN` ya da GitHub CLI girişi) gönderir, notlarını asla göndermez. Bir de bir model ya da veri kümesi hakkında not eklediğinde Hugging Face Hub'a: onun adını ve ayarladıysan `HF_TOKEN`'ı. `repomagpie ui` yalnızca `127.0.0.1` üzerinde dinler. Ajanının okuduğu notları ajanın model sağlayıcısı da görür. [SECURITY.md](../../SECURITY.md#what-repomagpie-reads-writes-and-sends) sayfasına bak.
 
 </details>
 

@@ -80,7 +80,7 @@ repomagpie note pdfkit "avoid: async streams painful; use puppeteer" --type npm 
 repomagpie note https://github.com/microsoft/playwright-cli "use for agent browser tests" --use-when "an agent checks a web UI"
 ```
 
-A GitHub URL also fetches the repository's licence, topics and agent skills, and `--use-when` lets you find the note later by what you need. GitHub allows 60 requests an hour without a token. To raise the limit, sign in with the GitHub CLI (`gh auth login`): RepoMagpie uses its login. Or set `GITHUB_TOKEN` or `GH_TOKEN`. Your agent also offers, once at a task's end, to save a decision with your reason.
+A GitHub URL also fetches the repository's licence, topics and agent skills, and `--use-when` lets you find the note later by what you need. GitHub allows 60 requests an hour without a token. To raise the limit, sign in with the GitHub CLI (`gh auth login`): RepoMagpie uses its login. Or set `GITHUB_TOKEN` or `GH_TOKEN`. A Hugging Face model or dataset works too: `repomagpie note https://huggingface.co/openai-community/gpt2` fetches its card, licence, task, downloads and likes, and the hook checks `hf download` like an install. A gated one needs `HF_TOKEN`. Your agent also offers, once at a task's end, to save a decision with your reason.
 
 Already starred repos on GitHub? `repomagpie import --stars` shows what it would import before it writes anything:
 
@@ -190,6 +190,7 @@ The same for the plugin and the npm install. [SECURITY.md](SECURITY.md#what-repo
 - **The MCP server** runs while your agent is open. The agent starts it and talks to it over stdin and stdout: no port, no network requests. Its tools read your journals; the `note` tool, only when you turn it on, writes your Verdict.
 - **Commands you run:**
   - GitHub's API (`api.github.com`), with read-only GET requests: when you give `repomagpie note`, `import` or the app's Add page a GitHub repository, when you search with `repomagpie discover` or the app's Discover page, and when you import your stars (`repomagpie import --stars` or the app's Import page). They send that repository's name, your search or the login whose stars you read, and your GitHub token if there is one, never your notes.
+  - The Hugging Face Hub (`huggingface.co`), with read-only GET requests: when you give `repomagpie note`, `import` or the app's Add page a Hugging Face model or dataset. They send its name, and `HF_TOKEN` if you set it, never your notes. The hook never contacts it.
   - `gh auth token`, once, when one of those, or `doctor`, needs a token and neither `GITHUB_TOKEN` nor `GH_TOKEN` is set.
   - `repomagpie setup` runs your agents' own commands (`claude`, `codex`, `gemini`, `code`) to add or remove its entries, after your yes. `setup` and `doctor` run `claude --version`.
   - `repomagpie ui` listens on `127.0.0.1` only and opens your browser. Its Project view runs your local `git` in the repository it shows, with no fetch.
@@ -251,7 +252,7 @@ A line like "avoid pdfkit" in `CLAUDE.md` covers one project. A RepoMagpie note 
 <details>
 <summary><strong>Does RepoMagpie send my notes anywhere?</strong></summary>
 
-No. Your journals are Markdown files on your machine, and there is no telemetry. The only network requests are read-only calls to GitHub's API, when you add a note from a GitHub repository, search with `discover` or import your stars: they send that repository's name, your search or the login whose stars you read, and your GitHub token if there is one (`GITHUB_TOKEN`, `GH_TOKEN` or the GitHub CLI's login), never your notes. `repomagpie ui` listens on `127.0.0.1` only. Your agent's model provider sees the notes your agent reads. See [SECURITY.md](SECURITY.md#what-repomagpie-reads-writes-and-sends).
+No. Your journals are Markdown files on your machine, and there is no telemetry. The only network requests are read-only calls to GitHub's API, when you add a note from a GitHub repository, search with `discover` or import your stars: they send that repository's name, your search or the login whose stars you read, and your GitHub token if there is one (`GITHUB_TOKEN`, `GH_TOKEN` or the GitHub CLI's login), never your notes. And to the Hugging Face Hub, when you add a note on a model or dataset: its name, and `HF_TOKEN` if you set it. `repomagpie ui` listens on `127.0.0.1` only. Your agent's model provider sees the notes your agent reads. See [SECURITY.md](SECURITY.md#what-repomagpie-reads-writes-and-sends).
 
 </details>
 
