@@ -47,7 +47,7 @@ test("emptyText: other filters, nothing at all, and an empty journal; never a jo
   assert.deepEqual(emptyText({ ...base, filtered: true, unfiltered: 0 }), { text: "No notes match “pdf”. Try other words.", fix: { kind: "clear" } });
   assert.deepEqual(emptyText({ ...base, query: "", filtered: true, unfiltered: null }), { text: "No notes have these filters.", fix: { kind: "clear" } });
   const empty = emptyText({ ...base, query: "", filtered: false, unfiltered: null, total: 0 });
-  assert.deepEqual(empty, { text: "No notes in this journal yet. Add one from Discover or Import, or ask your agent to note a package.", fix: { kind: "add" } });
+  assert.deepEqual(empty, { text: "No notes in this journal yet. Add one from Discover or Import, or ask your agent to note a repo or tool you've tried.", fix: { kind: "add" } });
   assert.match(emptyText({ ...base, total: 0, filtered: false, unfiltered: null, journals: 2 }).text, /^No notes in your journals yet\./);
   for (const o of [empty, emptyText({ ...base, filtered: true, unfiltered: 3 })]) assert.doesNotMatch(o.text, /both|project/i);
 });

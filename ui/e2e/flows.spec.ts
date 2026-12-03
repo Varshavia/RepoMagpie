@@ -734,7 +734,7 @@ test.describe("an empty journal", () => {
   test("search: says the journal has no notes yet, and Discover and Import are a click away", async ({ page, magpie }) => {
     await magpie.open(page);
     await page.keyboard.press("/");
-    await expect(page.getByText("No notes in this journal yet. Add one from Discover or Import, or ask your agent to note a package.")).toBeVisible();
+    await expect(page.getByText("No notes in this journal yet. Add one from Discover or Import, or ask your agent to note a repo or tool you've tried.")).toBeVisible();
     await page.getByRole("main").getByRole("button", { name: "Import" }).click();
     await expect(page.getByRole("heading", { level: 1, name: /Import/ })).toBeVisible();
   });

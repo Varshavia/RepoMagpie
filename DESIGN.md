@@ -1,6 +1,6 @@
 ---
 name: RepoMagpie
-description: A calm, dark-first journal for the dependencies you judged. Black and white, with one iridescent blue-green accent, used sparingly.
+description: A calm, dark-first journal for the repos and tools you judged. Black and white, with one iridescent blue-green accent, used sparingly.
 colors:
   # Dark theme (the default)
   canvas: "#0E1012"

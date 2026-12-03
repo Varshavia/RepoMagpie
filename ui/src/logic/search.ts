@@ -55,7 +55,7 @@ export function emptyText(o: { query: string; status: Status; rows: Pick<SearchR
   const q = o.query.trim();
   const notes = (n: number) => `${n} ${n === 1 ? "note" : "notes"}`;
   if (!o.total) {
-    return { text: `No notes in ${o.journals > 1 ? "your journals" : "this journal"} yet. Add one from Discover or Import, or ask your agent to note a package.`, fix: { kind: "add" } };
+    return { text: `No notes in ${o.journals > 1 ? "your journals" : "this journal"} yet. Add one from Discover or Import, or ask your agent to note a repo or tool you've tried.`, fix: { kind: "add" } };
   }
   if (o.status && o.rows.length) {
     const other = o.status === "reviewed" ? "inbox" : "reviewed";
