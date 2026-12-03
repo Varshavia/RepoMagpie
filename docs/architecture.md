@@ -36,7 +36,9 @@ Implementation: TypeScript on Node.js, ESM ([decision 0015](decisions/0015-types
 src/
   core/        journals: discovery and config (decision 0016)
                notes: lenient read, strict write, round-trip-safe frontmatter edits
-               identity: PURL resolution and file names (decision 0017)
+               identity: PURL resolution and file names (decision 0017); Hugging Face URLs and ids (decision 0073)
+               subject-type: a note's type from its id, huggingface-dataset for a dataset; no imports, shared
+               with the app
                note-cache: the caches in <journal>/.cache/ and their file signature (search, recall, note list, links,
                graph); all but search's are per note file, so a changed note is read again alone (decision 0050),
                and they read and parse each note once between them, in one process (decision 0049);
@@ -52,7 +54,7 @@ src/
                search: filters, ranking and results across journals
                catalog: one compact row per note, in pages with a cursor, from the search index's stored
                fields and recall's alternatives (decision 0034)
-               install-detect: package installs in a shell command line
+               install-detect: package installs in a shell command line, and Hugging Face downloads
                recall: recall's matching rules, the journals it reads, its cache, each match's alternatives
                manifests: what a project's manifests and README say (dependencies, keywords, descriptions)
                suggest: suggest's keywords, scoring and the project's dependencies left out
@@ -67,6 +69,7 @@ src/
                delete: moving a note to <journal>/.trash/ and back (Undo), the version check, the notes
                that link to it, .trash/ in a project's .gitignore (decision 0037)
                github: repository metadata and SKILL.md detection
+               huggingface: a Hugging Face model's or dataset's details and card from the Hub (decision 0073)
                discover: repomagpie discover's GitHub search (decision 0045): the queries, merging, the
                estimated kind and domains, whether a journal has each result, its 10-minute cache;
                discover-format: counts, ages and licence words, no imports, shared with the app

@@ -173,6 +173,25 @@ const CASES: [string, string[]][] = [
   ["uv sync", []],
   ["uv add -r requirements.txt", []],
 
+  // Hugging Face downloads (decision 0073): the repository, never the file names after it
+  ["hf download meta-llama/Llama-3.1-8B", ["huggingface:meta-llama/Llama-3.1-8B"]],
+  ["huggingface-cli download meta-llama/Llama-3.1-8B", ["huggingface:meta-llama/Llama-3.1-8B"]],
+  ["hf download gpt2 config.json model.safetensors", ["huggingface:gpt2"]],
+  ["hf download --local-dir ./models --revision v1.0 meta-llama/Llama-3.1-8B original/consolidated.00.pth", ["huggingface:meta-llama/Llama-3.1-8B"]],
+  ["hf download stanfordnlp/imdb --repo-type dataset", ["huggingface-dataset:stanfordnlp/imdb"]],
+  ["huggingface-cli download --repo-type=dataset stanfordnlp/imdb", ["huggingface-dataset:stanfordnlp/imdb"]],
+  ["hf download hf://datasets/bigcode/the-stack@v1.1", ["huggingface-dataset:bigcode/the-stack"]],
+  ["hf download --include '*.safetensors' stabilityai/stable-diffusion-xl-base-1.0", ["huggingface:stabilityai/stable-diffusion-xl-base-1.0"]],
+  ["HF_HUB_ENABLE_HF_TRANSFER=1 hf.exe download gpt2 && pip install torch", ["huggingface:gpt2", "pypi:torch"]],
+  ["bash -c 'hf download gpt2'", ["huggingface:gpt2"]],
+  // Hugging Face commands that download nothing we note: a Space, an upload, a login, no repository
+  ["hf download gradio/hello --repo-type space", []],
+  ["hf download hf://spaces/gradio/hello", []],
+  ["hf upload my-org/my-model ./weights", []],
+  ["hf auth login", []],
+  ["hf download", []],
+  ["huggingface-cli download ../escape", []],
+
   // Not installs at all
   ["npm run build", []],
   ["npx create-vite app", []],

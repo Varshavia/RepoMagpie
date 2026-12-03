@@ -216,6 +216,8 @@ That is why `setup` writes the absolute `node` and the absolute entry file, neve
 | Antigravity CLI | `PreToolUse` | yes (`ask`, `force_ask`; `force_ask` tried) | no: `allow`'s `reason` reached neither the agent nor the user (pre-check) | not documented; no errors seen | `cmd /c`, from `~/.gemini/config` (pre-check) |
 | Zed, Goose, Claude Desktop | none documented | | | | |
 
+**What no hook sees: a model loaded from code** ([decision 0073](decisions/0073-hugging-face-models-and-datasets.md)). Every adapter reads a shell command, so `hf download` and `huggingface-cli download` are checked like installs, in every agent above. Python that loads a model or dataset (`from_pretrained("meta-llama/Llama-3.1-8B")`, `load_dataset(...)`, `pipeline(...)`) downloads it when the program runs: the agent writes a file and runs `python train.py`, and no hook can tell which model the program fetches. There the skill and the MCP server's instructions do the work: they ask the agent to recall a model or dataset before choosing it or writing code that loads it. Reading model ids from code is a follow-up on the roadmap.
+
 ### The hook's start-up on Windows
 
 The shell an agent starts the hook through adds to every run. Windows PowerShell (Codex CLI, Copilot CLI, Gemini CLI and Cursor) adds about 350 ms each time; Antigravity CLI's `cmd` about 90 ms. Claude Code starts node directly (the exec form), with no shell. Copilot CLI runs the hook before every tool call, the others before each shell command.
