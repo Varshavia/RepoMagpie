@@ -98,11 +98,11 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - run: npx -y repomagpie@0.5 check --base origin/${{ github.base_ref }}
+      - run: npx -y repomagpie@0.6 check --base origin/${{ github.base_ref }}
 ```
 
 - Under GitHub Actions, each finding is also an error annotation on the manifest, so it shows on the pull request's changed files.
-- **Why `@0.5`, not `@latest`:** the check that runs on a pull request shouldn't change because a release came out that day. `0.5` takes the fix releases of 0.5 and waits for you to move the line to a new minor version. Before 1.0, a minor version may change the check's output.
+- **Why `@0.6`, not `@latest`:** the check that runs on a pull request shouldn't change because a release came out that day. `0.6` takes the fix releases of 0.6 and waits for you to move the line to a new minor version. A workflow that names `@0.5` keeps working: `check` gives the same answers in 0.5 and 0.6. Before 1.0, a minor version may change the check's output.
 - `fetch-depth: 0` fetches the history `--base` needs; with the default depth of 1, `origin/main` isn't there and the check exits 2.
 - To pin the actions by commit, as some organisations require, replace each `@v7` with its commit SHA.
 

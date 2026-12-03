@@ -6,9 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-03
+
+Note the Hugging Face models and datasets you use, and the hook checks `hf download` against your avoid notes as it checks an install. The app's Project view switches between your repositories, search puts notes that match more of your words first, and `import --stars` leaves out your own repositories.
+
 ### Added
 
-- Notes on Hugging Face models and datasets. `repomagpie note https://huggingface.co/meta-llama/Llama-3.1-8B` (or `/datasets/<owner>/<name>`) fetches the card's first sentence, the licence, the tags, the task, the downloads, the likes and the date it last changed; `owner/name` works with `--type huggingface` or `--type huggingface-dataset`, never alone. A gated or private one needs `HF_TOKEN`. `import`, the MCP `note` tool and the app's Add take the same URLs, and the note page shows the task, downloads and likes. The hook checks `hf download` and `huggingface-cli download` like an install, so a model you noted to avoid asks first; the skill asks your agent to recall a model before it chooses or loads one. RepoMagpie contacts `huggingface.co` only when you add or refresh such a note, never from the hook. Spaces aren't noted.
+- Notes on Hugging Face models and datasets. `repomagpie note https://huggingface.co/meta-llama/Llama-3.1-8B` (or a `/datasets/` URL) fetches the card's first sentence, the licence, the tags, the task, the downloads, the likes and the date it last changed. `owner/name` works with `--type huggingface` or `--type huggingface-dataset`, never alone. A gated or private one needs `HF_TOKEN`. `import`, the MCP `note` tool and the app's Add take the same URLs, and the note page shows the task, downloads and likes. The hook checks `hf download` and `huggingface-cli download` like an install, so a model you noted to avoid gets the same question or stop as a package, and the skill asks your agent to check your notes before it picks or loads a model. RepoMagpie contacts `huggingface.co` only when you add or refresh such a note, never from the hook. Spaces aren't noted.
 - A project switcher in the app. **Switch project**, next to the repository's name in the Project view, lists the last 10 repositories you used in the app, newest first, and opens another one, from the list or by pasting a folder's path. A folder inside a repository opens the repository. Every view follows: the Project view, Search, Suggest, the graph and Add. Nothing is written in the repository, and shared notes stay off until you turn them on. Started outside a git repository, the Project view now offers to open one instead of staying off. **Forget** takes a repository off the list and leaves its folder alone; a folder that's gone shows as "not found". The list is kept in your personal journal's `.cache/`, never in a note or a project. Your agents and hooks don't follow the switch: they use the folder they run in.
 
 ### Changed
@@ -526,7 +530,8 @@ The first pre-release, for early testers.
 - `GITHUB_TOKEN`, if set, is used for GitHub requests and never printed.
 - A package name never holds `\`, `:` or `%`, or starts with a dot, so `magpie note` and `magpie import` refuse a file path given as a name.
 
-[Unreleased]: https://github.com/Varshavia/RepoMagpie/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/Varshavia/RepoMagpie/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/Varshavia/RepoMagpie/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/Varshavia/RepoMagpie/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/Varshavia/RepoMagpie/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/Varshavia/RepoMagpie/compare/v0.3.0-beta.1...v0.3.0
