@@ -9,7 +9,7 @@ import { avoidMark, concernLabel, hookWouldAsk, packageLabel } from "../logic/sc
 import { homePath, visible } from "../logic/text.ts";
 import { MOD } from "../platform.ts";
 import { AlternativeName, FieldError } from "./common.tsx";
-import { TypeChoice } from "./fields.tsx";
+import { TypeChoice } from "./TypeChoice.tsx";
 
 type Match = RecallJson["matches"][number];
 
@@ -75,7 +75,7 @@ export function RecallPage({ home, onOpenNote, onAdd, onSearch }: { home: string
           <details className="disclosure">
             <summary>How this works</summary>
             <p>
-              Write names as you would install them; a version or a PURL works too. Each card shows the note's Verdict, when to use and avoid it, and what the hook does before an install in each agent. VS Code gets no hook; there, the MCP server and the skill check installs. The command line does the same: <code>repomagpie recall</code>.
+              Write names as you would install them; a version or a PURL works too, and so does a Hugging Face model's or dataset's URL. Each card shows the note's Verdict, when to use and avoid it, and what the hook does before an install in each agent. VS Code gets no hook; there, the MCP server and the skill check installs. The command line does the same: <code>repomagpie recall</code>.
             </p>
           </details>
         </div>

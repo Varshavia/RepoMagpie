@@ -76,6 +76,8 @@ test("readablePurl equals core's; packageLabel gives the type and the package na
   assert.deepEqual(packageLabel("pkg:npm/%40playwright/cli"), { type: "npm", name: "@playwright/cli" });
   assert.deepEqual(packageLabel("pkg:github/microsoft/playwright-cli"), { type: "github", name: "microsoft/playwright-cli" });
   assert.deepEqual(packageLabel("pkg:cargo/serde"), { type: "cargo", name: "serde" });
+  assert.deepEqual(packageLabel("pkg:huggingface/openai-community/gpt2"), { type: "huggingface", name: "openai-community/gpt2" });
+  assert.deepEqual(packageLabel("pkg:huggingface/stanfordnlp/imdb?type=dataset"), { type: "huggingface-dataset", name: "stanfordnlp/imdb" });
   assert.deepEqual(packageLabel("not a purl"), { type: "", name: "not a purl" });
 });
 

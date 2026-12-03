@@ -8,7 +8,8 @@ import { packageLabel, readablePurl } from "../logic/schema.ts";
 import { hasHidden, visible } from "../logic/text.ts";
 import { IS_MAC, MOD } from "../platform.ts";
 import { Banner, DraftBadge, FieldError } from "./common.tsx";
-import { ItemsField, JournalChoice, TopicChips, TypeChoice, type ProjectState } from "./fields.tsx";
+import { ItemsField, JournalChoice, TopicChips, type ProjectState } from "./fields.tsx";
+import { TypeChoice } from "./TypeChoice.tsx";
 
 interface Props {
   project: ProjectState;
@@ -136,12 +137,12 @@ export function AddPage({ project, defaultJournal, defaultType, initialTarget, o
             </button>
           </div>
           <p className="field-help">
-            For example <code>pdfkit</code>, <code>pkg:pypi/requests</code> or a GitHub URL.
+            For example <code>pdfkit</code>, <code>pkg:pypi/requests</code>, a GitHub URL, or a Hugging Face model's or dataset's URL.
           </p>
           <details className="disclosure">
             <summary>How this works</summary>
             <p>
-              Preview shows the note first; RepoMagpie writes nothing until you choose Save note. For a GitHub URL, it fetches the repository's description, licence and skills as drafts; only a GitHub URL makes it contact GitHub. The command line does the same: <code>repomagpie note</code>.
+              Preview shows the note first; RepoMagpie writes nothing until you choose Save note. For a GitHub URL, it fetches the repository's description, licence and skills as drafts; only a GitHub URL makes it contact GitHub. For a Hugging Face model or dataset, it fetches its card, licence, task, downloads and likes from huggingface.co; Spaces aren't noted. The command line does the same: <code>repomagpie note</code>.
             </p>
           </details>
         </div>
