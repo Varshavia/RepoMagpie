@@ -2,6 +2,8 @@
 // searchJournals is pure over the loaded indexes; runSearch opens them. Never prints.
 import { join } from "node:path";
 import MiniSearch from "minisearch";
+
+const tokenize = MiniSearch.getDefault("tokenize") as (text: string) => string[];
 import { canonicalDomain, canonicalDomains, DOMAIN_IDS } from "./domains.ts";
 import { findProjectJournal, homeJournal, journalAliases, resolvePersonalJournal, samePath, type Place } from "./journals.ts";
 import type { Outcome } from "./outcome.ts";
@@ -55,8 +57,11 @@ export interface SearchResult {
 }
 
 // score = L + WEIGHTS.domain · D + WEIGHTS.tag · T (decision 0041):
-// - L, the lexical score, normalised to 0..1 over every lexical hit; the query gets the canonical
-//   tag of each word that is exactly an alias;
+// - L, the lexical score times the share of the query's words the note matched (a word counts
+//   when it or its alias's tag matched; words in most notes weigh less, wordShare), normalised
+//   to 0..1 over every lexical hit: a note with
+//   both of "browser testing" ranks above one with "browser" in its name only. The query gets the
+//   canonical tag of each word that is exactly an alias;
 // - D, the share of requested domains the note has: 1 each when confirmed, WEIGHTS.suggested when
 //   only suggested;
 // - T, the share of requested tags it has: 1 each by name or alias, 0.5 for a near spelling.
@@ -76,9 +81,10 @@ export function searchJournals(sources: JournalSource[], query: string, filters:
   for (const source of sources) {
     const aliases = source.aliases ?? new Map<string, string>();
     const expanded = [query, ...queryAliases(query, aliases)].join(" ");
-    for (const hit of source.index.search(expanded, { filter: (r) => kindOk(r as unknown as SearchDoc) })) {
-      const doc = hit as unknown as SearchDoc & { score: number; queryTerms: string[] };
-      byKey.set(`${source.scope}\0${doc.file}\0${doc.skill ?? ""}`, { source, doc, lexical: doc.score, words: doc.queryTerms });
+    const found = source.index.search(expanded, { filter: (r) => kindOk(r as unknown as SearchDoc) }) as unknown as (SearchDoc & { score: number; queryTerms: string[] })[];
+    const share = wordShare(query, aliases, found.map((doc) => doc.queryTerms), source.index.documentCount);
+    for (const doc of found) {
+      byKey.set(`${source.scope}\0${doc.file}\0${doc.skill ?? ""}`, { source, doc, lexical: doc.score * share(doc.queryTerms), words: doc.queryTerms });
     }
     if (!structured) continue;
     // A note found by its domains or tags alone; its skill lines come only with words.
@@ -139,6 +145,32 @@ export function searchJournals(sources: JournalSource[], query: string, filters:
   }
   hits.sort((a, b) => a.group - b.group || b.score - a.score);
   return projectFirst(hits.map((hit) => hit.result), (r) => (r.id ? `${r.id}#${r.skill ?? ""}` : null)).slice(0, filters.limit);
+}
+
+// The share of the query's words a hit matched. A word in half the journal's documents or fewer
+// weighs 1; a more common one less, its BM25 idf over ln 2 (that idf at half), so "a" or "to"
+// count for little, while "backend" and "framework" count the same: BM25 has already weighed
+// their rarity. Matched words come from minisearch's queryTerms (the query's own terms that
+// matched, before prefix and fuzzy expansion); a word that is exactly an alias also counts when
+// its canonical tag's terms matched. A word's document frequency is the number of hits that
+// matched it: every document with the word is a hit. One word, or none: 1.
+function wordShare(query: string, aliases: ReadonlyMap<string, string>, hits: string[][], documents: number): (matched: string[]) => number {
+  const terms = (text: string) => [...new Set(tokenize(text).map((t) => t.toLowerCase()).filter(Boolean))];
+  const words = terms(query);
+  if (words.length < 2) return () => 1;
+  const wordsOf = new Map<string, number[]>(); // a term → the query words it stands for
+  const add = (term: string, i: number) => wordsOf.set(term, [...(wordsOf.get(term) ?? []), i]);
+  words.forEach((word, i) => {
+    add(word, i);
+    const canonical = aliases.get(word);
+    if (canonical) for (const term of terms(canonical)) if (term !== word) add(term, i);
+  });
+  const found = (matched: string[]) => new Set(matched.flatMap((term) => wordsOf.get(term) ?? []));
+  const df = words.map(() => 0);
+  for (const matched of hits) for (const i of found(matched)) df[i]++;
+  const weights = df.map((n) => Math.min(1, Math.log(1 + (documents - n + 0.5) / (n + 0.5)) / Math.LN2));
+  const total = weights.reduce((sum, w) => sum + w, 0);
+  return (matched) => [...found(matched)].reduce((sum, i) => sum + weights[i], 0) / total;
 }
 
 // Two tags of 5 letters or more one edit apart (a letter added, dropped or changed).
