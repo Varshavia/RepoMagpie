@@ -139,15 +139,19 @@ function checkFields(note: Note, add: (where: string, message: string) => void):
   for (const field of REQUIRED) if (empty(fm[field])) add(`frontmatter.${field}`, `${field} is required.`);
 
   if (!empty(fm.id)) {
-    const problem = purlProblem(fm.id, ["github", "npm", "pypi", "cargo"]);
+    const problem = purlProblem(fm.id, ["github", "npm", "pypi", "cargo", "huggingface"]);
     if (problem) add("frontmatter.id", `id ${problem}`);
   }
   if (!empty(fm.name) && typeof fm.name !== "string") add("frontmatter.name", "name must be text.");
-  for (const field of ["url", "language", "license"]) {
+  for (const field of ["url", "language", "license", "task"]) {
     if (!empty(fm[field]) && typeof fm[field] !== "string") add(`frontmatter.${field}`, `${field} must be text.`);
   }
-  for (const field of ["explored", "adopted", "starred"]) {
+  for (const field of ["explored", "adopted", "starred", "modified"]) {
     if (!empty(fm[field]) && !isDate(fm[field])) add(`frontmatter.${field}`, `${field} must be a date written YYYY-MM-DD.`);
+  }
+  // The Hub's counts (decision 0073).
+  for (const field of ["downloads", "likes"]) {
+    if (!empty(fm[field]) && !(Number.isSafeInteger(fm[field]) && (fm[field] as number) >= 0)) add(`frontmatter.${field}`, `${field} must be a whole number.`);
   }
   if (!empty(fm.kind) && !KINDS.includes(fm.kind as string)) add("frontmatter.kind", `kind must be one of: ${KINDS.join(", ")}.`);
 

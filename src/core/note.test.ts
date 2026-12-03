@@ -159,6 +159,10 @@ const VALUE_PROBLEMS: [string, string, string, string][] = [
   ["packages entry with a version", "packages: []", "packages: [pkg:npm/pdfkit@1.0]", "frontmatter.packages"],
   ["topics not a list", "topics: []", "topics: pdf", "frontmatter.topics"],
   ["license not a string", "license: MIT", "license: 42", "frontmatter.license"],
+  ["downloads not a whole number", "status: reviewed", "status: reviewed\ndownloads: many", "frontmatter.downloads"],
+  ["likes below zero", "status: reviewed", "status: reviewed\nlikes: -1", "frontmatter.likes"],
+  ["modified not YYYY-MM-DD", "status: reviewed", "status: reviewed\nmodified: last week", "frontmatter.modified"],
+  ["a Space's id", "id: pkg:npm/pdfkit", "id: pkg:huggingface/gradio/hello?type=space", "frontmatter.id"],
   ["alternatives not a list", "status: reviewed", 'status: reviewed\nalternatives: "[[npm--puppeteer]]"', "frontmatter.alternatives"],
   ["alternatives with an item that is not text", "status: reviewed", 'status: reviewed\nalternatives: ["[[npm--puppeteer]]", 3]', "frontmatter.alternatives"],
 ];
@@ -176,6 +180,15 @@ for (const [label, from, to, where] of VALUE_PROBLEMS) {
     assert.equal(problemsAbout(CANONICAL.replace(from, to), where).length, 1);
   });
 }
+
+test("validate: a Hugging Face model and dataset, with the Hub's fields, are valid (decision 0073)", () => {
+  const model = CANONICAL.replace("id: pkg:npm/pdfkit", "id: pkg:huggingface/meta-llama/Llama-3.1-8B")
+    .replace("status: reviewed", "status: reviewed\ntask: text-generation\ndownloads: 398329\nlikes: 2905\nmodified: 2024-10-16");
+  assert.deepEqual(validate(readNote(model), { fileName: "huggingface--meta-llama--llama-3.1-8b.md" }), []);
+  const dataset = CANONICAL.replace("id: pkg:npm/pdfkit", "id: pkg:huggingface/stanfordnlp/imdb?type=dataset");
+  assert.deepEqual(validate(readNote(dataset), { fileName: "huggingface-dataset--stanfordnlp--imdb.md" }), []);
+  assert.deepEqual(validate(readNote(dataset), { fileName: "huggingface--stanfordnlp--imdb.md" }).map((p) => p.where), ["file"]);
+});
 
 test("validate: an empty rating is allowed", () => {
   assert.deepEqual(validate(readNote(CANONICAL.replace("rating: 2", "rating:"))), []);

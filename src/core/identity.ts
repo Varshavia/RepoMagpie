@@ -3,6 +3,12 @@
 import { PackageURL } from "packageurl-js";
 
 export type PackageType = "npm" | "pypi" | "cargo";
+// A Hugging Face model or dataset (decision 0073): never a bare name's guess, only given.
+export type HubType = "huggingface" | "huggingface-dataset";
+export const HUB_TYPES: readonly HubType[] = ["huggingface", "huggingface-dataset"];
+// The types a bare name can be given (--type, the MCP `type`, the app's field).
+export type SubjectType = PackageType | HubType;
+export const isHubType = (type: string | undefined): type is HubType => (HUB_TYPES as readonly (string | undefined)[]).includes(type);
 export type Manifest = "package.json" | "pyproject.toml" | "Cargo.toml";
 
 export type Resolution =
@@ -23,30 +29,39 @@ export function manifestTypes(manifests: Manifest[]): PackageType[] {
 }
 
 // PURL types v0.1 supports.
-const SUPPORTED_TYPES = new Set(["github", "npm", "pypi", "cargo"]);
+const SUPPORTED_TYPES = new Set(["github", "npm", "pypi", "cargo", "huggingface"]);
 
 const UNSUPPORTED =
-  "Not a supported input. v0.1 takes a GitHub repository or skill URL, an npm, PyPI or crates.io package URL, a PURL, or a package name.";
+  "Not a supported input. v0.1 takes a GitHub repository or skill URL, an npm, PyPI or crates.io package URL, a Hugging Face model or dataset URL, a PURL, or a package name.";
+const SPACES = "Hugging Face Spaces are apps, not models or datasets you build on; RepoMagpie doesn't note them.";
 
 // Resolves what the user typed to a PURL without a version.
 // `manifests` are the manifest files found nearest to the working directory; the caller finds them.
-export function resolveTarget(input: string, options: { manifests?: Manifest[]; type?: PackageType } = {}): Resolution {
+export function resolveTarget(input: string, options: { manifests?: Manifest[]; type?: SubjectType } = {}): Resolution {
   const text = input.trim();
   if (text.startsWith("pkg:")) return fromPurl(text);
   if (/^https?:\/\//i.test(text)) return fromUrl(text);
+  if (isHubType(options.type)) {
+    // owner/name, or a name alone (gpt2): the Hub's own rules for each part.
+    const parts = text.split("/");
+    if (parts.length > 2 || !parts.every((part) => HUB_PART.test(part))) return { kind: "rejected", reason: UNSUPPORTED };
+    return { kind: "ok", purl: hubPurl(options.type === "huggingface-dataset", parts.length === 2 ? parts[0] : undefined, parts.at(-1) as string) };
+  }
   // No v0.1 registry allows \, : or % in a name, or a leading dot, so paths are never names.
   if (!/^(@[^\s/@\\:%]+\/)?[^\s/@.\\:%][^\s/\\:%]*$/.test(text)) return { kind: "rejected", reason: UNSUPPORTED };
 
   const candidates = [...new Set((options.manifests ?? []).map((m) => MANIFEST_TYPES[m]))];
-  const type = options.type ?? (candidates.length === 1 ? candidates[0] : undefined);
+  const type = (options.type as PackageType | undefined) ?? (candidates.length === 1 ? candidates[0] : undefined);
   if (!type) return { kind: "ambiguous", candidates };
   const name = normalizePackage(text, type);
   return name ? { kind: "ok", purl: packagePurl(type, name) } : { kind: "rejected", reason: UNSUPPORTED };
 }
 
 // Drops the version and extras from a package as written in an install command (spec section 5).
-export function normalizePackage(spec: string, type: PackageType): string {
+// A Hugging Face id has no version to drop: it is compared as written.
+export function normalizePackage(spec: string, type: SubjectType): string {
   const text = spec.trim();
+  if (isHubType(type)) return text;
   if (type === "pypi") return text.match(/^[A-Za-z0-9._-]+/)?.[0] ?? "";
   const at = text.indexOf("@", text.startsWith("@") ? 1 : 0); // npm scopes start with "@"
   return at === -1 ? text : text.slice(0, at);
@@ -63,9 +78,11 @@ export function readablePurl(purl: string): string {
 }
 
 // The note's file name: type, namespace without a leading "@", and name, joined with "--" (note schema).
+// A Hugging Face dataset's type part is huggingface-dataset, so it never shares a model's file (decision 0073).
 export function fileNameFor(purl: string): string {
   const p = PackageURL.fromString(purl);
-  const parts = [p.type, p.namespace?.replace(/^@/, ""), p.name].filter((part) => part);
+  const type = p.type === "huggingface" && p.qualifiers?.type === "dataset" ? "huggingface-dataset" : p.type;
+  const parts = [type, p.namespace?.replace(/^@/, ""), p.name].filter((part) => part);
   return `${parts.join("--").toLowerCase().replace(/[^a-z0-9._-]/g, "-")}.md`;
 }
 
@@ -91,8 +108,28 @@ function fromPurl(text: string): Resolution {
     return { kind: "rejected", reason: `Not a valid PURL: ${text}` };
   }
   if (!SUPPORTED_TYPES.has(p.type)) return { kind: "rejected", reason: UNSUPPORTED };
+  if (p.type === "huggingface") {
+    // Only type=dataset is kept; type=model is the default, and other qualifiers are dropped (decision 0073).
+    const kind = p.qualifiers?.type ?? "model";
+    if (kind === "space") return { kind: "rejected", reason: SPACES };
+    if (kind !== "model" && kind !== "dataset") return { kind: "rejected", reason: UNSUPPORTED };
+    if (![p.namespace ?? "x", p.name].every((part) => HUB_PART.test(part))) return { kind: "rejected", reason: UNSUPPORTED };
+    return { kind: "ok", purl: hubPurl(kind === "dataset", p.namespace ?? undefined, p.name) };
+  }
   return { kind: "ok", purl: new PackageURL(p.type, p.namespace, p.name, undefined, p.qualifiers, p.subpath).toString() };
 }
+
+// One part of a Hub repository id (an owner or a name): letters, digits, ".", "_" and "-", at most
+// 96, not starting or ending with "." or "-", without "--" or "..".
+const HUB_PART = /^(?![.-])(?!.*(?:--|\.\.))[A-Za-z0-9._-]{1,96}(?<![.-])$/;
+
+function hubPurl(dataset: boolean, owner: string | undefined, name: string): string {
+  return new PackageURL("huggingface", owner, name, undefined, dataset ? { type: "dataset" } : undefined, undefined).toString();
+}
+
+// The Hub's own pages: a URL under one of them isn't a repository.
+const HUB_PAGES = new Set(["docs", "blog", "papers", "collections", "organizations", "settings", "api", "learn", "tasks", "posts",
+  "models", "join", "login", "pricing", "enterprise", "new", "new-dataset", "new-space", "changelog", "chat", "search"]);
 
 function fromUrl(text: string): Resolution {
   let url: URL;
@@ -121,5 +158,13 @@ function fromUrl(text: string): Resolution {
   }
   if (host === "pypi.org" && parts[0] === "project" && parts[1]) return { kind: "ok", purl: packagePurl("pypi", parts[1]) };
   if (host === "crates.io" && parts[0] === "crates" && parts[1]) return { kind: "ok", purl: packagePurl("cargo", parts[1]) };
+  if (host === "huggingface.co" || host === "hf.co") {
+    if (parts[0] === "spaces") return { kind: "rejected", reason: SPACES };
+    const dataset = parts[0] === "datasets";
+    const [owner, name] = dataset ? parts.slice(1) : parts;
+    if (owner && name && (dataset || !HUB_PAGES.has(owner)) && HUB_PART.test(owner) && HUB_PART.test(name)) {
+      return { kind: "ok", purl: hubPurl(dataset, owner, name) };
+    }
+  }
   return { kind: "rejected", reason: UNSUPPORTED };
 }
