@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { run } from "./program.ts";
 
-const version: string = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")).version;
+const { version, description }: { version: string; description: string } = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
 
 // These tests never reach a journal or the network: every call below fails fast if they do.
 async function magpie(...argv: string[]) {
@@ -27,6 +27,13 @@ test("--version prints the package version", async () => {
   const r = await magpie("--version");
   assert.equal(r.code, 0);
   assert.equal(r.out.trim(), version);
+});
+
+// The one-liner (decision 0060), the same words as package.json's description.
+test("--help opens with the one-liner", async () => {
+  const r = await magpie("--help");
+  const paragraph = r.out.split("\n\n")[1]; // after the Usage line; commander wraps it at 80 columns
+  assert.equal(paragraph.replace(/\s+/g, " "), description);
 });
 
 test("--help lists note, import, search, recall, suggest, init, adopt and hook", async () => {

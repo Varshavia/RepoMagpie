@@ -29,6 +29,7 @@ export interface Star {
   pushed_at: string | null;
   template: boolean;
   starred: string; // the day it was starred, YYYY-MM-DD in UTC
+  own: boolean; // its owner is the signed-in user (never an organisation): not a tool they tried
   in_journal: Scope[]; // the journals with a note on it
   in_trash: Scope[]; // when no journal has one, the journals whose trash has its note: skipped
 }
@@ -59,7 +60,8 @@ export function starsProblem(user: string | null, selection: StarSelection): str
 }
 
 // The starred list, newest first, one page of 100 after another until a short page. A rate limit or
-// another failure after some pages keeps them (complete: false); one before any fails.
+// another failure after some pages keeps them (complete: false); one before any fails. With a token,
+// one GET /user first says who is signed in, so the stars on their own repositories are marked.
 export async function fetchStars(user: string | null, context: Context): Promise<{ ok: true; list: StarList } | { ok: false; problem: FetchProblem }> {
   const token = githubAuth(context).token;
   if (user === null && !token) {
@@ -69,6 +71,11 @@ export async function fetchStars(user: string | null, context: Context): Promise
   const stars: Star[] = [];
   const seen = new Set<string>();
   const warnings: string[] = [];
+  const login = token ? await signedIn(context, token, warnings) : null;
+  const finish = (list: Omit<StarList, "stars">) => {
+    for (const star of stars) star.own = login !== null && star.name.split("/")[0].toLowerCase() === login;
+    return { ok: true as const, list: { ...list, stars } };
+  };
   for (let page = 1; page <= MAX_PAGES; page++) {
     const got = await get(`${base}?per_page=${PER_PAGE}&page=${page}`, user ?? "", { fetch: context.fetch, token }, false, STAR_MEDIA);
     if (!got.ok) {
@@ -76,7 +83,7 @@ export async function fetchStars(user: string | null, context: Context): Promise
       if (!stars.length) return { ok: false, problem };
       const limited = RATE_LIMITS.includes(problem.kind);
       warnings.push(`${limited ? "GitHub's rate limit" : "A failed request"} stopped the list after ${count(stars.length)}, the newest: ${problem.message}`);
-      return { ok: true, list: { user, stars, complete: false, problem, warnings } };
+      return finish({ user, complete: false, problem, warnings });
     }
     let items: unknown;
     try {
@@ -87,7 +94,7 @@ export async function fetchStars(user: string | null, context: Context): Promise
     if (!Array.isArray(items)) {
       const problem: FetchProblem = { kind: "http", message: "GitHub's answer wasn't a list of stars." };
       if (!stars.length) return { ok: false, problem };
-      return { ok: true, list: { user, stars, complete: false, problem, warnings: [`The list stopped after ${count(stars.length)}: ${problem.message}`] } };
+      return finish({ user, complete: false, problem, warnings: [...warnings, `The list stopped after ${count(stars.length)}: ${problem.message}`] });
     }
     for (const item of items) {
       const star = starOf(item);
@@ -96,10 +103,27 @@ export async function fetchStars(user: string | null, context: Context): Promise
         stars.push(star);
       }
     }
-    if (items.length < PER_PAGE) return { ok: true, list: { user, stars, complete: true, problem: null, warnings } };
+    if (items.length < PER_PAGE) return finish({ user, complete: true, problem: null, warnings });
   }
   warnings.push(`Read the ${count(stars.length)} newest; RepoMagpie reads at most ${count(MAX_PAGES * PER_PAGE)}.`);
-  return { ok: true, list: { user, stars, complete: false, problem: null, warnings } };
+  return finish({ user, complete: false, problem: null, warnings });
+}
+
+// The signed-in user's login, in lower case (GET /user), or null with a warning when GitHub doesn't
+// say: then no star counts as the user's own.
+async function signedIn(context: Context, token: string, warnings: string[]): Promise<string | null> {
+  const got = await get("/user", "", { fetch: context.fetch, token });
+  let login: unknown = null;
+  if (got.ok) {
+    try {
+      login = (JSON.parse(got.text) as { login?: unknown }).login;
+    } catch {
+      login = null;
+    }
+  }
+  if (typeof login === "string" && LOGIN.test(login)) return login.toLowerCase();
+  warnings.push(`GitHub didn't say who you are (${got.ok ? "no login in its answer" : got.problem.message}), so your own repositories aren't left out.`);
+  return null;
 }
 
 const count = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "star" : "stars"}`;
@@ -131,6 +155,7 @@ function starOf(raw: unknown): Star | null {
     pushed_at: pushed,
     template: item.is_template === true,
     starred: new Date(at).toISOString().slice(0, 10),
+    own: false, // set once the whole list is read (fetchStars)
     in_journal: [],
     in_trash: [],
   };
@@ -172,7 +197,8 @@ export interface StarsJson {
   topics: Count[];
   in_journal: number; // stars already noted in a journal
   in_trash: number; // stars skipped because their note is in a journal's trash
-  new: number;
+  own: number; // stars on the user's own repositories, of those not noted nor in the trash
+  new: number; // stars not noted nor in the trash; without filters.own, own ones not counted
   filters: StarSelection;
   matching: number; // new stars the filters keep
   selected: StarRow[]; // what is (or was) imported, newest star first
@@ -189,7 +215,7 @@ export interface StarsJson {
 
 export function emptyStars(journal: Scope, user: string | null, selection: StarSelection, error?: string): StarsJson {
   return {
-    user, journal, total: 0, complete: true, languages: [], topics: [], in_journal: 0, in_trash: 0, new: 0, filters: selection, matching: 0, selected: [],
+    user, journal, total: 0, complete: true, languages: [], topics: [], in_journal: 0, in_trash: 0, own: 0, new: 0, filters: selection, matching: 0, selected: [],
     written: false, created: 0, failed: 0, items: [], tags_md_added: [], problem: null, warnings: [], ...(error === undefined ? {} : { error }),
   };
 }
@@ -236,6 +262,7 @@ export async function runStars(request: StarsRequest, context: Context, given?: 
     : selectStars(list.stars, selection);
   const noted = list.stars.filter((s) => s.in_journal.length).length;
   const trashed = list.stars.filter((s) => s.in_trash.length).length;
+  const own = list.stars.filter((s) => s.own && !s.in_journal.length && !s.in_trash.length).length;
   const document: StarsJson = {
     ...emptyStars(to, user, selection),
     total: list.stars.length,
@@ -244,7 +271,8 @@ export async function runStars(request: StarsRequest, context: Context, given?: 
     topics: counts(list.stars.flatMap((s) => s.topics)),
     in_journal: noted,
     in_trash: trashed,
-    new: list.stars.length - noted - trashed,
+    own,
+    new: list.stars.length - noted - trashed - (selection.own ? 0 : own),
     matching: matching.length,
     selected: selected.map(rowOf),
     ...(request.all ? { stars: list.stars.map(rowOf) } : {}),

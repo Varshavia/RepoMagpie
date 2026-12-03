@@ -64,6 +64,30 @@ test("a star whose note is in the trash: skipped, counted in the summary, and it
   await expect(page.getByRole("table", { name: "Your GitHub stars" }).getByRole("row").filter({ hasText: "colinhacks/zod" })).toContainText("personal trash");
 });
 
+// Signed in as example-org, the two starred example-org repositories are the user's own.
+test.describe("your own repositories", () => {
+  test.use({ githubLogin: "example-org" });
+
+  test("shown apart, unchecked, with the summary's wording; checking one imports it", async ({ page, magpie }) => {
+    await magpie.open(page);
+    await page.getByRole("button", { name: "Import", exact: true }).click();
+    await page.getByRole("button", { name: "Import my GitHub stars" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "130 stars: 128 new, 0 already in your journal, 2 of your own repositories left out." })).toBeVisible();
+    await expect(page.getByRole("table", { name: "Your GitHub stars" }).getByRole("row").filter({ hasText: "example-org/" })).toHaveCount(0);
+    const own = page.getByRole("table", { name: "Your own repositories" });
+    await expect(own.getByRole("row")).toHaveCount(3); // the header and two
+    await expect(page.getByText("2 of your own repositories left out: a star on your own repository isn't a tool you tried. Check one to import it anyway.")).toBeVisible();
+    await expect(own.getByRole("checkbox", { name: "Import example-org/no-license-tool" })).not.toBeChecked();
+    await expect(page.getByRole("button", { name: "Import selected (100)" })).toBeVisible();
+    await page.getByRole("button", { name: "Uncheck all" }).click();
+    await own.getByRole("checkbox", { name: "Import example-org/no-license-tool" }).check();
+    await page.getByRole("button", { name: "Import selected (1)" }).click();
+    await expect(page.getByText("Imported 1 starred note. They are in the Inbox's Starred tab until you write a Verdict.")).toBeVisible();
+    expect(readFileSync(magpie.note("github--example-org--no-license-tool.md"), "utf8")).toContain("starred: 2026-08-30");
+    await expect(own.getByRole("checkbox", { name: "Import example-org/no-license-tool" })).toBeDisabled();
+  });
+});
+
 test("the Starred tab: starred notes leave the main inbox, each tab shows its count, and a Verdict moves a note out", async ({ page, magpie }) => {
   await magpie.open(page);
   await expect(page.getByRole("radiogroup", { name: "Inbox" })).toHaveCount(0); // no tab before there are starred notes

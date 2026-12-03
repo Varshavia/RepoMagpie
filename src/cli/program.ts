@@ -57,7 +57,7 @@ const JOURNAL_COMMANDS = new Set(["note", "import", "tags", "domains", "search",
 export async function run(argv: string[], io: Io): Promise<number> {
   let code = 0;
   const program = new Command("repomagpie")
-    .description("Remembers what you and your team learned about every dependency.")
+    .description("Your coding agent remembers the repos you've tried, and what you thought of them.")
     .version(packageVersion())
     .addHelpText("after", "\nmagpie works as a short alias when no other magpie command is on your PATH.")
     .option("--json", "print one JSON document on stdout")
@@ -94,10 +94,11 @@ export async function run(argv: string[], io: Io): Promise<number> {
     .option("--language <language>", "with --stars: only this language, as GitHub names it (repeatable)", (value: string, values: string[]) => [...values, value], [])
     .option("--topic <topic>", "with --stars: only repositories with this topic (repeatable)", (value: string, values: string[]) => [...values, value], [])
     .option("--since <date>", "with --stars: only stars from this date on, YYYY-MM-DD")
+    .option("--include-own", "with --stars: also the repositories you own (left out by default; an organisation's repositories aren't yours)")
     .option("--yes", "with --stars: import without asking; needed when there is no terminal")
     .action(async (file: string | undefined, _options: unknown, command: Command) => {
       const options = command.optsWithGlobals<ImportOptions & StarsOptions & { stars?: boolean }>();
-      const starFlags = [options.user && "--user", options.limit !== undefined && "--limit", options.all && "--all", options.language?.length && "--language", options.topic?.length && "--topic", options.since && "--since", options.yes && "--yes"].filter(Boolean);
+      const starFlags = [options.user && "--user", options.limit !== undefined && "--limit", options.all && "--all", options.language?.length && "--language", options.topic?.length && "--topic", options.since && "--since", options.includeOwn && "--include-own", options.yes && "--yes"].filter(Boolean);
       const usage = options.stars
         ? file !== undefined ? "Pass a file or --stars, not both." : options.dryRun ? "--dry-run goes with a file; import --stars writes nothing until you say yes." : null
         : file === undefined ? "Name a file to import, or pass --stars for your GitHub stars." : starFlags.length ? `${starFlags.join(", ")} ${starFlags.length === 1 ? "goes" : "go"} with --stars.` : null;

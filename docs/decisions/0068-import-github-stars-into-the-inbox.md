@@ -1,6 +1,6 @@
 # 0068 — Import GitHub stars into the inbox
 
-**Status:** accepted (2026-11-23, from the maintainer's brief). Builds the `import --stars` that [0019](0019-no-star-import-in-v0-1.md) left possible for later; 0019 stays as it is, for v0.1.
+**Status:** accepted (2026-11-23, from the maintainer's brief). Builds the `import --stars` that [0019](0019-no-star-import-in-v0-1.md) left possible for later; 0019 stays as it is, for v0.1. The selection refined by [0072](0072-stars-on-your-own-repositories-are-left-out.md) (2026-12-03): stars on your own repositories are left out unless `--include-own`.
 
 ## Context
 A new user opens an empty journal: the agent has nothing to check, the app nothing to show, the graph is blank. Most developers already keep a list of repositories they found interesting: their GitHub stars, often hundreds, sometimes 5,000 or more.

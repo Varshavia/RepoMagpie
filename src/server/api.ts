@@ -58,7 +58,7 @@ const reply = ({ outcome, document }: { outcome: Outcome; document: unknown }): 
 const bad = (document: object, error: string): ApiReply => ({ status: 400, document: { ...document, error } });
 
 const JOURNAL = "journal must be personal or project.";
-const DEFAULT_SELECTION: StarSelection = { limit: DEFAULT_LIMIT, languages: [], topics: [], since: null };
+const DEFAULT_SELECTION: StarSelection = { limit: DEFAULT_LIMIT, languages: [], topics: [], since: null, own: false };
 const scope = (value: unknown): Scope | null => (SCOPES as readonly unknown[]).includes(value) ? (value as Scope) : null;
 const type = (value: unknown): PackageType | undefined | null =>
   value === undefined || value === null ? undefined : (TYPES as readonly unknown[]).includes(value) ? (value as PackageType) : null;

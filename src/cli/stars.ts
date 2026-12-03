@@ -17,6 +17,7 @@ export interface StarsOptions extends GlobalOptions {
   language?: string[];
   topic?: string[];
   since?: string;
+  includeOwn?: boolean;
   yes?: boolean;
 }
 
@@ -24,7 +25,7 @@ export async function starsCommand(options: StarsOptions, terminal: Io): Promise
   const io = plainIo(terminal);
   const json = Boolean(options.json);
   const user = options.user ?? null;
-  const selection: StarSelection = { limit: options.all ? null : (options.limit ?? DEFAULT_LIMIT), languages: options.language ?? [], topics: options.topic ?? [], since: options.since ?? null };
+  const selection: StarSelection = { limit: options.all ? null : (options.limit ?? DEFAULT_LIMIT), languages: options.language ?? [], topics: options.topic ?? [], since: options.since ?? null, own: Boolean(options.includeOwn) };
   const print = (document: StarsJson) => io.out(`${JSON.stringify(document)}\n`);
   const stop = (document: StarsJson, code: number) => {
     if (json) print(document);
@@ -87,15 +88,19 @@ function summary(d: StarsJson): string[] {
   const n = (count: number) => count.toLocaleString("en-US");
   const top = (counts: StarsJson["languages"]) => counts.slice(0, 5).map((c) => `${clean(c.name)} ${n(c.count)}`).join(", ") || "none";
   const whose = d.user ? `${clean(d.user)}'s public GitHub stars` : "Your GitHub stars";
+  const ownLeftOut = d.filters.own ? 0 : d.own;
+  const newOnes = d.filters.own && d.own ? `${n(d.new)} new (${n(d.own)} of them your own ${d.own === 1 ? "repository" : "repositories"})` : `${n(d.new)} new`;
   const lines = [
     `${whose}: ${n(d.total)}${d.complete ? "" : " read (not all)"}.`,
-    `  ${n(d.new)} new, ${n(d.in_journal)} already in your journal${d.in_trash ? `, ${n(d.in_trash)} skipped because they're in the trash` : ""}.`,
+    `  ${newOnes}, ${n(d.in_journal)} already in your journal${d.in_trash ? `, ${n(d.in_trash)} skipped because they're in the trash` : ""}${ownLeftOut ? `, ${n(ownLeftOut)} of your own repositories left out (--include-own adds them)` : ""}.`,
     `  Top languages: ${top(d.languages)}`,
     `  Top topics: ${top(d.topics)}`,
   ];
   const filtered = d.filters.languages.length || d.filters.topics.length || d.filters.since;
   if (!d.selected.length) {
-    lines.push(d.new ? "No new star matches these filters. Nothing to import." : `Every star is already in your journal${d.in_trash ? " or its trash" : ""}. Nothing to import.`);
+    lines.push(d.new ? "No new star matches these filters. Nothing to import."
+      : ownLeftOut ? "Only your own repositories are new. Nothing to import; --include-own adds them."
+      : `Every star is already in your journal${d.in_trash ? " or its trash" : ""}. Nothing to import.`);
     return lines;
   }
   const which = d.filters.limit === null || d.selected.length === d.matching ? `all ${n(d.selected.length)}` : `the ${n(d.selected.length)} most recently starred`;
@@ -114,6 +119,7 @@ function commandFor(options: StarsOptions): string {
     ...(options.language ?? []).flatMap((l) => ["--language", l]),
     ...(options.topic ?? []).flatMap((t) => ["--topic", t]),
     ...(options.since ? ["--since", options.since] : []),
+    ...(options.includeOwn ? ["--include-own"] : []),
     ...(options.all ? ["--all"] : options.limit !== undefined ? ["--limit", String(options.limit)] : []),
     "--yes",
   ];
