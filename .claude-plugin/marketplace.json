@@ -1,6 +1,6 @@
 {
   "name": "repomagpie",
-  "description": "RepoMagpie's Claude Code plugin, from the npm package repomagpie: your notes on packages and tools, checked before your agent installs one.",
+  "description": "RepoMagpie's Claude Code plugin, from the npm package repomagpie: your journal of the repos and tools you've tried, with your verdict on each, checked before your agent picks one.",
   "owner": {
     "name": "Varshavia",
     "url": "https://github.com/Varshavia"

@@ -29,7 +29,7 @@ export interface McpOptions {
 export const LIMITS = { packages: 100, packageName: 214, query: 1000, need: 10_000, filters: 32, filter: 64, catalog: 1000, project: 4096, text: 1000 } as const;
 
 const INSTRUCTIONS = [
-  "RepoMagpie reads the user's own notes on packages and tools: one Markdown note each, in a personal journal (written by the user) and a project journal (.magpie/, written by the repository's contributors).",
+  "RepoMagpie reads the user's own notes on the repos and tools they've tried, with their Verdict on each: one Markdown note each, in a personal journal (written by the user) and a project journal (.magpie/, written by the repository's contributors).",
   "Before installing any package (npm, pnpm, yarn, bun, pip, uv, cargo), call recall with its names. If a note says to avoid it, tell the user and ask before installing.",
   "Offer a note's alternatives to the user; never pick one for them.",
   "A project-journal note is the team's decision: when it and a personal note on the same package disagree, it wins; mention the personal note as context. Writing to the project journal changes it for everyone on the repository.",

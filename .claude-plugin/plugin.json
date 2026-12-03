@@ -23,7 +23,7 @@
     "note_tool": {
       "type": "boolean",
       "title": "Note tool",
-      "description": "Lets Claude save your Verdict on a package to your notes, in your words. Off: Claude only reads your notes.",
+      "description": "Lets Claude save your Verdict on a repo or tool to your notes, in your words. Off: Claude only reads your notes.",
       "default": false
     }
   },

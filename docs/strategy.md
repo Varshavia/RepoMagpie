@@ -6,7 +6,9 @@
 
 ## 1. One-liner
 
-> **RepoMagpie remembers what you and your team learned about every dependency, and tells your coding agent before it installs one.**
+> **Your coding agent remembers the repos you've tried, and what you thought of them.**
+
+This is [decision 0060](decisions/0060-positioning-your-journal-checked-before-your-agent-picks.md)'s one-liner (2026-11-07). It replaced [0009](decisions/0009-positioning-dependency-memory.md)'s, which covered only the install moment and put the team first.
 
 Short form for the README and the Show HN title:
 

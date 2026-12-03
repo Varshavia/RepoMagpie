@@ -42,9 +42,9 @@ Then, after the eight:
 9. Has your team ever adopted a dependency it had already rejected before? How did you find out?
 10. Where would someone on your team look to find out why you chose a library?
 
-Only after these may the interviewer show the one-liner ([decision 0009](decisions/0009-positioning-dependency-memory.md)) and record the reaction:
+Only after these may the interviewer show the one-liner ([decision 0060](decisions/0060-positioning-your-journal-checked-before-your-agent-picks.md)) and record the reaction:
 
-> RepoMagpie remembers what you and your team learned about every dependency, and tells your coding agent before it installs one.
+> Your coding agent remembers the repos you've tried, and what you thought of them.
 
 ### Desk research (secondhand evidence)
 
@@ -133,7 +133,7 @@ Which hypothesis each question tests:
 | 4 | Notes after a week | H1 | Only the three day-1 notes, or fewer, leans to confirm; notes added on days 2–7 lean to reject. |
 | 5 | Recall on its own | H2 | Whether proactive recall happened in real work and changed what the tester did. A useful recall weighs against H2; none in a week, for it. |
 | 6 | The hook in the way | H2 | The cost of recall before install: a hook that slows or annoys weakens the recall side. |
-| 7 | The README | none | Whether the positioning ([decision 0009](decisions/0009-positioning-dependency-memory.md)) is understood without help. |
+| 7 | The README | none | Whether the positioning ([decision 0060](decisions/0060-positioning-your-journal-checked-before-your-agent-picks.md)) is understood without help. |
 | 8 | Liked most, missing | H2, H4 | Asking for vetting or warnings on unknown packages points to H2; the graph as what they liked most counts against H4, never opening it for it. |
 | 9 | Keep using it | H1 | Read with question 4: "yes" with few notes says the notes aren't the value they got. |
 
