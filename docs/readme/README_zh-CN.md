@@ -82,7 +82,7 @@ repomagpie note pdfkit "avoid: async streams painful; use puppeteer" --type npm 
 repomagpie note https://github.com/microsoft/playwright-cli "use for agent browser tests" --use-when "an agent checks a web UI"
 ```
 
-GitHub URL 还会获取仓库的许可证、topics 和智能体 skill，`--use-when` 让你以后能按需求找到这条笔记。没有 token 时，GitHub 每小时允许 60 次请求。要提高限额，请用 GitHub CLI 登录（`gh auth login`）：RepoMagpie 会使用它的登录状态。也可以设置 `GITHUB_TOKEN` 或 `GH_TOKEN`。你的智能体也会在一个任务结束时提出一次，把决定连同你的理由一起保存。
+GitHub URL 还会获取仓库的许可证、topics 和智能体 skill，`--use-when` 让你以后能按需求找到这条笔记。没有 token 时，GitHub 每小时允许 60 次请求。要提高限额，请用 GitHub CLI 登录（`gh auth login`）：RepoMagpie 会使用它的登录状态。也可以设置 `GITHUB_TOKEN` 或 `GH_TOKEN`。Hugging Face 的模型或数据集也可以：`repomagpie note https://huggingface.co/openai-community/gpt2` 会获取它的模型卡、许可证、任务、下载量和点赞数，hook 也会像检查安装一样检查 `hf download`。受限访问（gated）的需要 `HF_TOKEN`。你的智能体也会在一个任务结束时提出一次，把决定连同你的理由一起保存。
 
 在 GitHub 上已经给仓库加过星标？`repomagpie import --stars` 在写入任何内容之前会先显示它要导入什么：
 
@@ -192,6 +192,7 @@ Suggest for this project（为这个项目推荐）：适合的笔记，以及�
 - **MCP 服务器**在你的智能体打开期间运行。智能体启动它，并通过 stdin 和 stdout 与它通信：没有端口，没有网络请求。它的工具读取你的笔记库；`note` 工具只有在你打开它时才会写入你的 Verdict。
 - **你运行的命令：**
   - GitHub 的 API（`api.github.com`），只使用只读的 GET 请求：当你把一个 GitHub 仓库交给 `repomagpie note`、`import` 或应用的 Add 页面时，当你用 `repomagpie discover` 或应用的 Discover 页面搜索时，以及当你导入星标时（`repomagpie import --stars` 或应用的 Import 页面）。它们发送该仓库的名称、你的搜索内容或你读取其星标的用户名，如果有 GitHub token 也会发送，但从不发送你的笔记。
+  - Hugging Face Hub（`huggingface.co`），只使用只读的 GET 请求：当你把一个 Hugging Face 模型或数据集交给 `repomagpie note`、`import` 或应用的 Add 页面时。它们发送它的名称，如果你设置了 `HF_TOKEN` 也会发送，但从不发送你的笔记。hook 从不连接它。
   - `gh auth token`，只运行一次：当上述操作之一或 `doctor` 需要 token，而 `GITHUB_TOKEN` 和 `GH_TOKEN` 都没有设置时。
   - `repomagpie setup` 在你同意之后，运行你的智能体自己的命令（`claude`、`codex`、`gemini`、`code`）来添加或移除它的条目。`setup` 和 `doctor` 会运行 `claude --version`。
   - `repomagpie ui` 只监听 `127.0.0.1`，并打开你的浏览器。它的 Project 视图在所显示的仓库中运行你本地的 `git`，不做 fetch。
@@ -253,7 +254,7 @@ Commit .magpie/settings.json so it applies to your team.
 <details>
 <summary><strong>RepoMagpie 会把我的笔记发送到别处吗？</strong></summary>
 
-不会。你的笔记库是你机器上的 Markdown 文件，也没有遥测。唯一的网络请求是对 GitHub API 的只读调用，发生在你从 GitHub 仓库添加笔记、用 `discover` 搜索或导入星标时：它们发送该仓库的名称、你的搜索内容或你读取其星标的用户名，如果有 GitHub token 也会发送（`GITHUB_TOKEN`、`GH_TOKEN` 或 GitHub CLI 的登录状态），但从不发送你的笔记。`repomagpie ui` 只监听 `127.0.0.1`。你的智能体的模型提供商能看到你的智能体读取的笔记。参见 [SECURITY.md](../../SECURITY.md#what-repomagpie-reads-writes-and-sends)。
+不会。你的笔记库是你机器上的 Markdown 文件，也没有遥测。唯一的网络请求是对 GitHub API 的只读调用，发生在你从 GitHub 仓库添加笔记、用 `discover` 搜索或导入星标时：它们发送该仓库的名称、你的搜索内容或你读取其星标的用户名，如果有 GitHub token 也会发送（`GITHUB_TOKEN`、`GH_TOKEN` 或 GitHub CLI 的登录状态），但从不发送你的笔记。还有在你添加关于模型或数据集的笔记时对 Hugging Face Hub 的请求：发送它的名称，如果你设置了 `HF_TOKEN` 也会发送。`repomagpie ui` 只监听 `127.0.0.1`。你的智能体的模型提供商能看到你的智能体读取的笔记。参见 [SECURITY.md](../../SECURITY.md#what-repomagpie-reads-writes-and-sends)。
 
 </details>
 

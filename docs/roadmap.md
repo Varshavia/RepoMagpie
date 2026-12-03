@@ -47,6 +47,7 @@ Parts marked *Obsidian extra (optional)* need Obsidian. Notes, the CLI, search a
   Also now: `0.4.0` (2026-11-24): importing GitHub stars (#130), the speed at 10,000 notes and the graph's similarity by topic rarity (#131), `doctor`'s plugin lines (#128), and `server.json`'s description set to the one-liner. On npm under `latest` and `beta`, and listed in the MCP Registry (its search shows `0.4.0`, checked 2026-11-24). The plugin's marketplace lists `0.4.0` (`fix/marketplace-v0.4.0`, [release process](release.md), step 12), and the maintainer checked the install from it on 2026-11-24 (step 12.4; it found [`doctor` with two cached versions](#the-claude-code-plugin-after-launch)).
   Also now: [teams after launch](#teams-after-launch), items 1 and 2 (`feat/project-check`, [decision 0069](decisions/0069-the-teams-avoid-rule-enforced.md)): `repomagpie check` for CI, and block mode per project. Merged (#136) and released in `0.5.0`.
   Also now: `0.5.0` (2026-11-28): `repomagpie check` for CI, with a GitHub Actions workflow in [working as a team](teams.md#a-ci-check-for-avoided-packages), block mode per project, and `doctor` saying when a machine's hook only informs (#136). On npm under `latest` and `beta`, listed in the MCP Registry, and a GitHub release. The plugin's marketplace lists `0.5.0` (`fix/marketplace-v0.5.0`, [release process](release.md), step 12), and the maintainer checked the install from it on 2026-11-29 (step 12.4).
+  Also now: [Hugging Face models and datasets](#hugging-face-models-and-datasets-feathugging-face) (`feat/hugging-face`, [decision 0073](decisions/0073-hugging-face-models-and-datasets.md)): notes on models and datasets by their URL or `--type`, with the Hub's details; the hook checks `hf download`; the app's Add, note page and lists.
 - **Next:** the [launch](#launch) steps left (the demo, the soft launch and Product Hunt), then [teams after launch](#teams-after-launch) and [the plugin after launch](#the-claude-code-plugin-after-launch).
   Also next: the rest of [RFC 0001](rfcs/0001-domains-tags-and-search.md) Phase 2 (the field boosts, fuzzy and prefix limits, optional `files`), with its decision record. Then follow-ups from `feat/next-batch`: the graph's cold first open (each note parsed once for both caches; done in `perf/graph-open`, above).
 - **Later:** v0.3 Trust, v0.4 Share. Also later: [RFC 0001](rfcs/0001-domains-tags-and-search.md) Phase 3, opt-in semantic search, decided after Phase 2's eval (D3).
@@ -507,6 +508,25 @@ An empty journal fills in a minute from the repositories the user starred, witho
 
 Follow-up (the maintainer, 2026-12-02):
 - [x] `repomagpie import --stars` skips the repositories the user owns, or lists them apart in the preview: a star on your own repository isn't a tool you tried. (On `fix/before-0.6.0`, [decision 0072](decisions/0072-stars-on-your-own-repositories-are-left-out.md): left out of `new` and of the import, the summary says how many, `--include-own` brings them in; the app shows them apart, unchecked.)
+
+### Hugging Face models and datasets (`feat/hugging-face`)
+
+[Idea 18](ideas.md#18-hugging-face-notes), [decision 0073](decisions/0073-hugging-face-models-and-datasets.md). Models and datasets are dependencies an agent pulls in too. Spaces are out: they are apps.
+
+- [x] Identity: `pkg:huggingface/<owner>/<name>`, a dataset with `?type=dataset` (the qualifier's name follows purl-spec #534); file names `huggingface--…` and `huggingface-dataset--…`; the schema's `task`, `downloads`, `likes` and `modified`.
+- [x] Capture: `repomagpie note` and `import` take a model's or dataset's URL, or `owner/name` with `--type huggingface` or `huggingface-dataset`; the Hub's details, card, licence and tags; `HF_TOKEN` from the environment; the Hub's errors and rate limit worded like GitHub's. The MCP `note` tool takes the URL without the network.
+- [x] Recall: the hook checks `hf download` and `huggingface-cli download` (`--repo-type dataset`, `hf://datasets/…`); the skill and the MCP server's instructions recall before a model is chosen or downloaded; recall, search, catalog and suggest show the type.
+- [x] The app: Add and Check a package take the URLs and the two types; the note page's "On Hugging Face" line (task, downloads, likes, updated) in the later chunk; lists show `huggingface` or `huggingface-dataset`.
+- [x] SECURITY.md and the six READMEs list `huggingface.co`.
+
+**Done when:** a user notes `https://huggingface.co/meta-llama/Llama-3.1-8B` as an avoid note, and the agent's `hf download meta-llama/Llama-3.1-8B` asks first.
+
+Follow-ups, after the tester round:
+- [ ] Free room under [decision 0048](decisions/0048-the-first-load-line-measured.md)'s first-load line by moving something off the first screen: the line has been hit on the last five branches, and this one left 47 bytes under it. Measured before and after (CLAUDE.md §5, "Optimisations").
+- [ ] Then a type filter in Search (`huggingface`, `huggingface-dataset` and the package types), on that room. Until then, list rows show the type.
+- [ ] Discover for Hugging Face: search the Hub's models and datasets, as Discover searches GitHub.
+- [ ] Importing Hugging Face likes, as `import --stars` imports GitHub stars.
+- [ ] Reading model ids from code (`from_pretrained("…")`, `load_dataset("…")`) for `suggest`, `check` and the hook's reach, which sees only shell commands today ([agents](agents.md#hooks-what-an-adapter-could-do)).
 
 ## Teams after launch
 The project journal is the team feature. What comes after launch builds on git, not on a server.

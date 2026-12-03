@@ -82,7 +82,7 @@ repomagpie note pdfkit "avoid: async streams painful; use puppeteer" --type npm 
 repomagpie note https://github.com/microsoft/playwright-cli "use for agent browser tests" --use-when "an agent checks a web UI"
 ```
 
-GitHub の URL を指定すると、リポジトリのライセンス、トピック、エージェントスキルも取得します。`--use-when` を付けると、あとで必要なことからメモを探せます。トークンがない場合、GitHub が許可するリクエストは 1 時間に 60 回です。上限を上げるには GitHub CLI でサインインしてください（`gh auth login`）。RepoMagpie はそのログインを使います。または `GITHUB_TOKEN` か `GH_TOKEN` を設定します。エージェントもタスクの終わりに一度だけ、判断をあなたの理由とともに保存するよう提案します。
+GitHub の URL を指定すると、リポジトリのライセンス、トピック、エージェントスキルも取得します。`--use-when` を付けると、あとで必要なことからメモを探せます。トークンがない場合、GitHub が許可するリクエストは 1 時間に 60 回です。上限を上げるには GitHub CLI でサインインしてください（`gh auth login`）。RepoMagpie はそのログインを使います。または `GITHUB_TOKEN` か `GH_TOKEN` を設定します。Hugging Face のモデルやデータセットも使えます。`repomagpie note https://huggingface.co/openai-community/gpt2` はそのカード、ライセンス、タスク、ダウンロード数、いいね数を取得し、フックは `hf download` をインストールと同じように確認します。アクセス制限（gated）のあるものには `HF_TOKEN` が必要です。エージェントもタスクの終わりに一度だけ、判断をあなたの理由とともに保存するよう提案します。
 
 GitHub ですでにリポジトリにスターを付けていますか？ `repomagpie import --stars` は、何かを書き込む前に何をインポートするかを表示します：
 
@@ -192,6 +192,7 @@ Claude Code では、プラグインがスキル、MCP サーバー、フック�
 - **MCP サーバー**は、エージェントが開いている間だけ動きます。エージェントがそれを起動し、stdin と stdout でやり取りします。ポートもネットワークリクエストもありません。そのツールはジャーナルを読み、`note` ツールは、あなたがオンにしたときだけ Verdict を書き込みます。
 - **あなたが実行するコマンド：**
   - GitHub の API（`api.github.com`）への読み取り専用の GET リクエスト：`repomagpie note`、`import`、アプリの Add ページに GitHub リポジトリを渡したとき、`repomagpie discover` やアプリの Discover ページで検索したとき、そしてスターをインポートしたとき（`repomagpie import --stars` またはアプリの Import ページ）です。送られるのはそのリポジトリ名、検索内容、またはスターを読み取るユーザーのログイン名と、GitHub トークンがあればそのトークンで、メモが送られることはありません。
+  - Hugging Face Hub（`huggingface.co`）への読み取り専用の GET リクエスト：`repomagpie note`、`import`、アプリの Add ページに Hugging Face のモデルやデータセットを渡したときです。送られるのはその名前と、設定していれば `HF_TOKEN` で、メモが送られることはありません。フックが接続することはありません。
   - `gh auth token` を 1 回：上記のいずれか、または `doctor` がトークンを必要とし、`GITHUB_TOKEN` も `GH_TOKEN` も設定されていないときです。
   - `repomagpie setup` は、あなたの承認のあとで、エージェント自身のコマンド（`claude`、`codex`、`gemini`、`code`）を実行してエントリーを追加または削除します。`setup` と `doctor` は `claude --version` を実行します。
   - `repomagpie ui` は `127.0.0.1` でのみ待ち受け、ブラウザーを開きます。その Project ビューは、表示しているリポジトリでローカルの `git` を実行し、fetch はしません。
@@ -253,7 +254,7 @@ Commit .magpie/settings.json so it applies to your team.
 <details>
 <summary><strong>RepoMagpie はメモをどこかに送りますか？</strong></summary>
 
-いいえ。ジャーナルはあなたのマシン上の Markdown ファイルで、テレメトリーはありません。ネットワークリクエストは、GitHub リポジトリからメモを追加するとき、`discover` で検索するとき、スターをインポートするときの、GitHub API への読み取り専用の呼び出しだけです。送られるのはそのリポジトリ名、検索内容、またはスターを読み取るユーザーのログイン名と、GitHub トークンがあればそのトークン（`GITHUB_TOKEN`、`GH_TOKEN`、または GitHub CLI のログイン）で、メモが送られることはありません。`repomagpie ui` は `127.0.0.1` でのみ待ち受けます。エージェントが読んだメモは、そのエージェントのモデル提供元にも見えます。[SECURITY.md](../../SECURITY.md#what-repomagpie-reads-writes-and-sends) をご覧ください。
+いいえ。ジャーナルはあなたのマシン上の Markdown ファイルで、テレメトリーはありません。ネットワークリクエストは、GitHub リポジトリからメモを追加するとき、`discover` で検索するとき、スターをインポートするときの、GitHub API への読み取り専用の呼び出しだけです。送られるのはそのリポジトリ名、検索内容、またはスターを読み取るユーザーのログイン名と、GitHub トークンがあればそのトークン（`GITHUB_TOKEN`、`GH_TOKEN`、または GitHub CLI のログイン）で、メモが送られることはありません。モデルやデータセットのメモを追加するときは Hugging Face Hub にも接続し、その名前と、設定していれば `HF_TOKEN` を送ります。`repomagpie ui` は `127.0.0.1` でのみ待ち受けます。エージェントが読んだメモは、そのエージェントのモデル提供元にも見えます。[SECURITY.md](../../SECURITY.md#what-repomagpie-reads-writes-and-sends) をご覧ください。
 
 </details>
 
