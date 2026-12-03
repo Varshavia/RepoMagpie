@@ -81,3 +81,4 @@ Format: **Status** (proposed / accepted / superseded by NNNN), **Context**, **De
 | 0070 | [A project switcher in the app](0070-a-project-switcher-in-the-app.md) | accepted (one exception to the app's "no path from a request reaches the file system": opening a project; 0021's notes-by-PURL unchanged) |
 | 0071 | [Search counts the words a note matched](0071-search-counts-the-words-a-note-matched.md) | accepted (supersedes 0041's definition of L) |
 | 0072 | [Stars on your own repositories are left out](0072-stars-on-your-own-repositories-are-left-out.md) | accepted (refines 0068's selection; adds `--include-own`) |
+| 0073 | [Hugging Face models and datasets](0073-hugging-face-models-and-datasets.md) | accepted (adds a subject type to 0017; 0058's order unchanged; the MCP server takes a Hugging Face URL without the network, as 0034 allows) |
